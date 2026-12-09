@@ -504,12 +504,12 @@ func sanitizeCookieName(n string) string {
 //	          ; whitespace DQUOTE, comma, semicolon,
 //	          ; and backslash
 //
-// We loosen this as spaces and commas are common in cookie values
-// thus we produce a quoted cookie-value if v contains commas or spaces.
-// See https://golang.org/issue/7243 for the discussion.
+// fphttp: browsers send a cookie's value exactly as the server set it, so
+// a value is quoted only when it arrived quoted, never because it holds a
+// space or a comma (net/http quotes those; see golang.org/issue/7243).
 func sanitizeCookieValue(v string, quoted bool) string {
 	v = sanitizeOrWarn("Cookie.Value", validCookieValueByte, v)
-	if strings.ContainsAny(v, " ,") || quoted {
+	if quoted {
 		return `"` + v + `"`
 	}
 	return v
