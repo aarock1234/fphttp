@@ -49,11 +49,15 @@ const (
 	firefoxDocumentWeight = 41
 )
 
-// Safari HTTP/2 connection values from the Safari 26 and 27 captures.
+// Safari HTTP/2 connection values from the Safari 18, 26, and 27 captures.
 const (
 	safariMaxConcurrentStreams = 100
 	safariInitialWindowSize    = 2097152
 	safariConnectionFlow       = 10420225
+
+	// safari18DocumentWeight is the HEADERS weight byte Safari 18 sends on
+	// a top-level document request (effective weight 256).
+	safari18DocumentWeight = 255
 )
 
 // firefoxPriorityTree is the legacy RFC 7540 dependency tree Firefox sends
@@ -213,9 +217,13 @@ func firefoxSettings(features *FirefoxWire) []fingerprint.Setting {
 	return settings
 }
 
-// safariHTTP2 returns the captured Safari 26 and 27 HTTP/2 template. Safari
-// signals priority only through the extensible Priority field, so HEADERS
-// carry no priority.
+// safariHTTP2 returns the HTTP/2 template every captured Safari release
+// shares: the same four SETTINGS in the same order and the same connection
+// window, on macOS and iPhone alike, from Safari 18 through 27.
+//
+// Safari 26 signals request priority only through the extensible Priority
+// field, so its HEADERS carry none. Safari 18 announced the same setting
+// and still sent a priority; safari18HTTP2 adds it.
 func safariHTTP2() fingerprint.HTTP2 {
 	return fingerprint.HTTP2{
 		Settings: []fingerprint.Setting{
@@ -238,4 +246,23 @@ func safariHTTP2() fingerprint.HTTP2 {
 		},
 		ConnectionFlow: safariConnectionFlow,
 	}
+}
+
+// safari18HTTP2 returns the captured Safari 18 HTTP/2 template: the shared
+// Safari preface, plus the priority Safari 18 put on its HEADERS frames and
+// Safari 26 stopped sending. HeaderPriority models a top-level document:
+// weight byte 255 on the root, not exclusive.
+//
+// No published hash records a HEADERS priority, so this one rests on the
+// bogdanfinn tls-client Safari_IOS_18_5 and tlsprint
+// TLS_SAFARI_18_6_IPHONE_IOS_18_6 library profiles rather than on a packet
+// capture.
+func safari18HTTP2() fingerprint.HTTP2 {
+	h2 := safariHTTP2()
+	h2.HeaderPriority = fingerprint.Priority{
+		Enabled: true,
+		Weight:  safari18DocumentWeight,
+	}
+
+	return h2
 }

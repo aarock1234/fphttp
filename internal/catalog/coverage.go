@@ -25,7 +25,8 @@ const (
 //
 // Releases with no wire at all are excluded earlier, when no span or capture
 // matches: iOS and iPadOS for every browser but Safari, Safari on iPadOS,
-// and Safari releases other than the captured 26.0 and 27.0 family.
+// and every Safari release that safariReleases does not list, such as
+// iPhone 18.3 and macOS 26.5.
 func dropped(browser Browser, platform Platform, release line) bool {
 	switch browser {
 	case Edge:

@@ -3,6 +3,7 @@ package catalog
 import (
 	"fmt"
 	"strconv"
+	"strings"
 )
 
 // Operating system tokens of the default User-Agent strings. Chromium and
@@ -36,9 +37,16 @@ const (
 	// Firefox. Firefox for Android repeats its version instead.
 	firefoxDesktopGeckoTrail = "20100101"
 
-	// safariFrozenIOSVersion is the iOS version iPhone Safari has reported
-	// since iOS 26 froze it at the last release before 26.
+	// safariFrozenIOSVersion is the iOS version iPhone Safari reports from
+	// safariFrozenIOSMajor on. Apple froze the token at the last release
+	// before the version jump, while Version/ went on naming the real
+	// Safari release, so the two no longer agree.
 	safariFrozenIOSVersion = "18_7"
+
+	// safariFrozenIOSMajor is the first iPhone Safari major that reports
+	// the frozen token. Earlier releases reported their own version, as the
+	// iOS 18.6 capture's "18_6" shows.
+	safariFrozenIOSMajor = 26
 )
 
 // UserAgent returns the User-Agent the release sends. It is never empty for
@@ -172,11 +180,24 @@ func (e Entry) safariUserAgent() string {
 	case IOS:
 		return fmt.Sprintf(
 			"Mozilla/5.0 (iPhone; CPU iPhone OS %s like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/%s Mobile/15E148 Safari/604.1",
-			safariFrozenIOSVersion,
+			e.safariIOSVersion(),
 			e.Version,
 		)
 
 	default:
 		return ""
 	}
+}
+
+// safariIOSVersion returns the iOS version token of iPhone Safari's
+// User-Agent. On iPhone the Safari release is the iOS release, so a release
+// before the freeze reports its own version with underscores for its dots,
+// such as "18_4"; from safariFrozenIOSMajor on, every release reports
+// safariFrozenIOSVersion.
+func (e Entry) safariIOSVersion() string {
+	if e.Major() >= safariFrozenIOSMajor {
+		return safariFrozenIOSVersion
+	}
+
+	return strings.ReplaceAll(e.Version, ".", "_")
 }

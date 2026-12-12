@@ -4,8 +4,8 @@ package catalog
 // explicitly.
 const (
 	// safariDocumentPriority is the top-level document's Priority field,
-	// captured from Safari 26.0.1 on macOS and Safari 27 on macOS and
-	// iPhone.
+	// captured from Safari 18 on iPhone, Safari 26.0.1 on macOS, and
+	// Safari 27 on macOS and iPhone.
 	safariDocumentPriority = "u=0, i"
 
 	// safariFetchPriority is the Priority field of fetch(), captured from
@@ -22,9 +22,10 @@ var safariPriorityFields = map[fetchDestination]string{
 	destinationEmpty:    safariFetchPriority,
 }
 
-// safariPriority returns Safari's priority for a destination. Safari sends
-// SETTINGS_NO_RFC7540_PRIORITIES, and its HEADERS frames carry no PRIORITY
-// flag.
+// safariPriority returns Safari's priority for a destination. Every
+// captured Safari release sends SETTINGS_NO_RFC7540_PRIORITIES, and from
+// Safari 26 on its HEADERS frames carry no PRIORITY flag either; the Safari
+// 18 wire still sets one (see safari18HTTP2).
 //
 // The Priority field travels on HTTP/1.1 and HTTP/2. Published HTTP/1.1
 // requests from Safari 18.6 on iPhone and Safari 26.2 on macOS carry the

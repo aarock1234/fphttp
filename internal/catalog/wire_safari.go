@@ -1,26 +1,45 @@
 package catalog
 
-// Safari wires. Safari 26.0 and 27.0 on macOS and Safari 27.0 on iOS send
-// the same ClientHello and HTTP/2 preface; the platforms differ only in the
-// captured subresource header order.
+// Safari wires. Safari 26.0 and 27.0 on macOS and Safari 26 and 27 on
+// iPhone send the same ClientHello and HTTP/2 preface; those platforms
+// differ only in the captured subresource header order. Safari 18 on iPhone
+// sends the older ClientHello of safari18Hello and still puts a priority on
+// its HEADERS frames.
 var (
 	// safariMac is Safari 26.0 and 27.0 on macOS. Its subresource order
 	// comes from the Safari 27 fetch captures; Safari 26.0.1 was captured
 	// only for a navigation, so Safari 26.0 carries the order over from 27.
 	safariMac = &Wire{
 		Name:              "safari-mac",
-		NewHello:          safariHello,
+		NewHello:          safari26Hello.spec,
 		HTTP2:             safariHTTP2(),
 		PseudoHeaderOrder: safariPseudoHeaderOrder,
 		NavigationOrder:   safariNavigationOrder,
 		SubresourceOrder:  safariMacSubresourceOrder,
 	}
 
-	// safariIOS is Safari 27.0 on iPhone.
+	// safariIOS is Safari 26.0 through 27.0 on iPhone.
 	safariIOS = &Wire{
 		Name:              "safari-ios",
-		NewHello:          safariHello,
+		NewHello:          safari26Hello.spec,
 		HTTP2:             safariHTTP2(),
+		PseudoHeaderOrder: safariPseudoHeaderOrder,
+		NavigationOrder:   safariNavigationOrder,
+		SubresourceOrder:  safariIOSSubresourceOrder,
+	}
+
+	// safariIOS18 is Safari 18.4 through 18.6 on iPhone. Safari 18.0 to
+	// 18.3 also sent ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone
+	// by 18.4, so the wire starts at 18.4.
+	//
+	// It keeps the Safari 26 and 27 header orders. The only published
+	// iPhone order of this era is the Safari 18.6 HTTP/1.1 page load that
+	// safariNavigationOrder already cites, whose fields are in the captured
+	// 26 and 27 order, and no Safari 18 subresource was captured at all.
+	safariIOS18 = &Wire{
+		Name:              "safari-ios-18",
+		NewHello:          safari18Hello.spec,
+		HTTP2:             safari18HTTP2(),
 		PseudoHeaderOrder: safariPseudoHeaderOrder,
 		NavigationOrder:   safariNavigationOrder,
 		SubresourceOrder:  safariIOSSubresourceOrder,
@@ -34,10 +53,12 @@ type safariRelease struct {
 	wire     *Wire
 }
 
-// safariReleases lists the only Safari releases with a captured wire. Safari
-// minor releases are distinct and never inherit a neighbor's wire, and
-// iPadOS has no capture.
+// safariReleases lists the only Safari releases with a captured wire, each
+// with the evidence it rests on. Safari minor releases are distinct and
+// never inherit a neighbor's wire, and iPadOS has no capture.
 var safariReleases = []safariRelease{
+	// Safari 26.0 and 27.0 on macOS rest on the macOS captures the
+	// safariMac comment describes.
 	{
 		platform: Mac,
 		release: line{
@@ -54,6 +75,88 @@ var safariReleases = []safariRelease{
 		},
 		wire: safariMac,
 	},
+
+	// Safari 18.4 on iPhone is the one release of its wire with a capture
+	// of its own: iOS 18.4, captured 2025-05-13 (curl_cffi issue 555). The
+	// same ClientHello came from iOS 18.0 on 2024-09-25 (curl-impersonate
+	// tests/signatures/safari_18.0_iOS.yaml) and iOS 18.3 on 2025-04-05
+	// (curl_cffi issue 530), both with the SETTINGS of 18.0 to 18.3.
+	{
+		platform: IOS,
+		release: line{
+			major: 18,
+			minor: 4,
+		},
+		wire: safariIOS18,
+	},
+
+	// Safari 18.5 and 18.6 on iPhone rest on library profiles rather than
+	// captures: bogdanfinn tls-client's Safari_IOS_18_5 and tlsprint's
+	// TLS_SAFARI_18_6_IPHONE_IOS_18_6, which carry the 18.4 ClientHello
+	// and SETTINGS unchanged.
+	{
+		platform: IOS,
+		release: line{
+			major: 18,
+			minor: 5,
+		},
+		wire: safariIOS18,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 18,
+			minor: 6,
+		},
+		wire: safariIOS18,
+	},
+
+	// Safari 26.0 on iPhone: iOS 26.0.1, captured 2025-10-16
+	// (curl-impersonate issue 186).
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 0,
+		},
+		wire: safariIOS,
+	},
+
+	// Safari 26.3 on iPhone: iOS 26.3, captured 2026-02-26
+	// (curl-impersonate issue 221).
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 3,
+		},
+		wire: safariIOS,
+	},
+
+	// Safari 26.5 on iPhone: iOS 26.5.2, captured 2026-07-26 (wafer
+	// docs/ref-ios.md).
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 5,
+		},
+		wire: safariIOS,
+	},
+
+	// Safari 26.6 on iPhone: iOS 26.6.1, captured 2026-10-19 (httpcloak
+	// presets).
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 6,
+		},
+		wire: safariIOS,
+	},
+
+	// Safari 27.0 on iPhone: the Safari 27 iPhone captures, which the
+	// safariIOS header orders come from.
 	{
 		platform: IOS,
 		release: line{
