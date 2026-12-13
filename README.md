@@ -12,7 +12,7 @@ It is the most accurate and complete browser TLS client for Go, and it needs not
 already use.
 
 - A fork of `net/http` kept in sync with Go. Without a profile it behaves exactly like the standard library.
-- 3,596 stable browser builds released since January 2023, on Windows, macOS, Linux, Android, and iOS.
+- 3,597 stable browser builds released since January 2023, on Windows, macOS, Linux, Android, and iOS.
 - Every layer matches the browser: TLS ClientHello, HTTP/2 settings and priorities, header order and casing, client
   hints, cookies, and decompression.
 - Each release is checked against browser source or real captures, and new builds are imported daily.
@@ -194,9 +194,9 @@ nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set.
 | Brave       | 1.46 to 1.100           | 1.46 to 1.100           | 1.46 to 1.100           | 1.56 to 1.99 |                                            |
 | Firefox     | 108 to 160              | 108 to 160              | 108 to 160              | 126 to 160   |                                            |
 | Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 |              |                                            |
-| Safari      |                         | 26.0, 27.0              |                         |              | 18.4 to 18.6, 26.0, 26.3, 26.5, 26.6, 27.0 |
+| Safari      |                         | 26.0, 27.0, 27.2        |                         |              | 18.4 to 18.6, 26.0, 26.3, 26.5, 26.6, 27.0 |
 
-That is 3,596 stable builds across 756 release and platform pairs. A major version selects its newest build.
+That is 3,597 stable builds across 757 release and platform pairs. A major version selects its newest build.
 Chrome and Edge also keep an exact build you ask for; other browsers use their release line, which is all their
 `User-Agent` shows.
 

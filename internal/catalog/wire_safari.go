@@ -1,14 +1,15 @@
 package catalog
 
-// Safari wires. Safari 26.0 and 27.0 on macOS and Safari 26 and 27 on
-// iPhone send the same ClientHello and HTTP/2 preface; those platforms
-// differ only in the captured subresource header order. Safari 18 on iPhone
-// sends the older ClientHello of safari18Hello and still puts a priority on
-// its HEADERS frames.
+// Safari wires. Safari 26 and 27 on macOS and iPhone send the same
+// ClientHello and HTTP/2 preface; those platforms differ only in the
+// captured subresource header order. Safari 18 on iPhone sends the older
+// ClientHello of safari18Hello and still puts a priority on its HEADERS
+// frames.
 var (
-	// safariMac is Safari 26.0 and 27.0 on macOS. Its subresource order
-	// comes from the Safari 27 fetch captures; Safari 26.0.1 was captured
-	// only for a navigation, so Safari 26.0 carries the order over from 27.
+	// safariMac is Safari 26.0, 27.0, and 27.2 on macOS. Its subresource
+	// order comes from the Safari 27 fetch captures; Safari 26.0.1 was
+	// captured only for a navigation, so Safari 26.0 carries the order over
+	// from 27.
 	safariMac = &Wire{
 		Name:              "safari-mac",
 		NewHello:          safari26Hello.spec,
@@ -72,6 +73,20 @@ var safariReleases = []safariRelease{
 		release: line{
 			major: 27,
 			minor: 0,
+		},
+		wire: safariMac,
+	},
+
+	// Safari 27.2 on macOS: two captures of 2026-12-13 on a MacBook, each
+	// with HTTP/2 and HTTP/1.1 fetches. Every connection sent the
+	// safari26Hello ClientHello (JA4 t13d2013h2_a09f3c656075_7f0f34a4126d)
+	// and the safariHTTP2 preface (2:0;3:100;4:2097152;9:1|10420225|0|
+	// m,s,a,p) unchanged.
+	{
+		platform: Mac,
+		release: line{
+			major: 27,
+			minor: 2,
 		},
 		wire: safariMac,
 	},
