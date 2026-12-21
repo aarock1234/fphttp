@@ -388,8 +388,8 @@ var firefoxHeaderCase = map[string]string{
 // No HTTP/2 navigation with a Referer was captured, so HTTP/2 shares the
 // HTTP/1.1 position, as it does for every field captured on both.
 //
-// The other fields after Accept-Encoding are not captured; they keep fphttp
-// v1's placement of unlisted fields, in lexical order.
+// The other uncaptured fields sit between Accept-Encoding and Cookie in
+// lexical order so Cookie and Connection always end the request.
 var safariNavigationOrder = []string{
 	"Host",
 	"Sec-Fetch-Dest",
@@ -405,12 +405,12 @@ var safariNavigationOrder = []string{
 	"Cache-Control",
 	"Content-Length",
 	"Content-Type",
-	"Cookie",
 	"If-Modified-Since",
 	"If-None-Match",
 	"Origin",
 	"Pragma",
 	"Proxy-Authorization",
+	"Cookie",
 	"Connection",
 }
 
@@ -418,65 +418,72 @@ var safariNavigationOrder = []string{
 // where Pragma precedes Sec-Fetch-Site. Safari 26.0 shares it without a
 // fetch capture of its own.
 //
-// Referer, Cookie, and Connection come from a published HTTP/1.1 script
-// load of Safari 26.0.1 on macOS: Referer sits between User-Agent and
-// Sec-Fetch-Dest, and Cookie and then Connection: keep-alive end the
-// request. No fetch() with a Referer and no HTTP/2 subresource with one was
-// captured, so both share the script's position.
+// Content-Type, Origin, and Content-Length come from the 2026-12-13 macOS
+// Safari 27.2 POST and beacon captures: Content-Type precedes
+// Sec-Fetch-Site, Origin sits between Sec-Fetch-Site and Sec-Fetch-Mode,
+// and Content-Length sits beside Sec-Fetch-Dest ahead of Accept-Language.
+// Referer, Cookie, and Connection agree with the published HTTP/1.1 script
+// load of Safari 26.0.1 on macOS and the 2026-12-13 captures: Referer sits
+// between User-Agent and Sec-Fetch-Dest, and Cookie then Connection end the
+// request.
 //
-// The other fields after Accept-Encoding are not captured and keep fphttp
-// v1's lexical placement.
+// Uncaptured fields sit between Accept-Encoding and Cookie in lexical
+// order so Cookie and Connection always end the request.
 var safariMacSubresourceOrder = []string{
 	"Host",
 	"Accept",
+	"Content-Type",
 	"Pragma",
 	"Sec-Fetch-Site",
+	"Origin",
 	"Sec-Fetch-Mode",
 	"User-Agent",
 	"Referer",
 	"Sec-Fetch-Dest",
+	"Content-Length",
 	"Cache-Control",
 	"Accept-Language",
 	"Priority",
 	"Accept-Encoding",
 	"Authorization",
-	"Content-Length",
-	"Content-Type",
-	"Cookie",
 	"If-Modified-Since",
 	"If-None-Match",
-	"Origin",
 	"Proxy-Authorization",
 	"Range",
+	"Cookie",
 	"Connection",
 }
 
 // safariIOSSubresourceOrder is the captured Safari 27 iPhone fetch order,
-// where Sec-Fetch-Site precedes Pragma. No iPhone subresource with a
-// Referer or on HTTP/1.1 was captured, so Referer, Cookie, and Connection
-// take their safariMacSubresourceOrder positions. The other fields after
-// Accept-Encoding are not captured and keep fphttp v1's lexical placement.
+// where Sec-Fetch-Site precedes Pragma. Content-Type, Origin, Referer,
+// Content-Length, Cookie, and Connection come from the 2026-10-26..29 and
+// 2026-12-10 iPhone Safari 27.2 POST, DELETE, and beacon captures:
+// Content-Type precedes Sec-Fetch-Site, Origin sits beside Sec-Fetch-Mode,
+// Referer sits between User-Agent and Sec-Fetch-Dest, Content-Length sits
+// beside Sec-Fetch-Dest ahead of Accept-Language, and Cookie then
+// Connection end the request. Uncaptured fields sit between Accept-Encoding
+// and Cookie in lexical order.
 var safariIOSSubresourceOrder = []string{
 	"Host",
 	"Accept",
+	"Content-Type",
 	"Sec-Fetch-Site",
 	"Pragma",
+	"Origin",
 	"Sec-Fetch-Mode",
 	"User-Agent",
 	"Referer",
 	"Sec-Fetch-Dest",
+	"Content-Length",
 	"Cache-Control",
 	"Accept-Language",
 	"Priority",
 	"Accept-Encoding",
 	"Authorization",
-	"Content-Length",
-	"Content-Type",
-	"Cookie",
 	"If-Modified-Since",
 	"If-None-Match",
-	"Origin",
 	"Proxy-Authorization",
 	"Range",
+	"Cookie",
 	"Connection",
 }
