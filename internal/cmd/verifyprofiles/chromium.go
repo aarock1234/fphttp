@@ -191,6 +191,8 @@ func deriveChromium(
 		overrides: overrides,
 	}
 
+	trustAnchorsDefault := trustAnchorsByDefault(files[chromiumSSLConfigPath])
+
 	features := chromiumFeatures{
 		shuffle:         flags.enabled("PermuteTLSExtensions", permutesByDefault(socket)),
 		ech:             flags.enabled("EncryptedClientHello", echByDefault(files)),
@@ -198,7 +200,7 @@ func deriveChromium(
 		mldsa:           flags.enabled("TlsMldsaSignatures", verifyPrefsListMLDSA(socket)),
 		signatureGREASE: flags.enabled("TlsGreaseSigalgs", sigalgGREASEByDefault(files)),
 		priorityHeader:  flags.enabled("PriorityHeader", priorityFieldByDefault(files[chromiumSpdyUtilsPath])),
-		trustAnchors:    flags.enabled("TLSTrustAnchorIDs", false) && flags.enabled("NonMtcTrustAnchorIDs", false),
+		trustAnchors:    flags.enabled("TLSTrustAnchorIDs", trustAnchorsDefault) && flags.enabled("NonMtcTrustAnchorIDs", trustAnchorsDefault),
 	}
 
 	agreement := deriveKeyAgreement(files, flags)
@@ -309,6 +311,15 @@ func verifyPrefsListMLDSA(socket string) bool {
 func priorityFieldByDefault(spdyUtils string) bool {
 	return strings.Contains(spdyUtils, "SerializePriorityFieldValue") &&
 		!strings.Contains(spdyUtils, "kPriorityHeader")
+}
+
+// trustAnchorsByDefault reports whether a build without the
+// TLSTrustAnchorIDs and NonMtcTrustAnchorIDs features still advertises
+// Trust Anchor IDs from the root store, as Chromium does from 160 on.
+func trustAnchorsByDefault(sslConfig string) bool {
+	return strings.Contains(sslConfig, "ShouldAdvertiseTrustAnchorIDs") &&
+		!strings.Contains(sslConfig, "kTLSTrustAnchorIDs") &&
+		!strings.Contains(sslConfig, "kNonMtcTrustAnchorIDs")
 }
 
 // chromiumHelloOf returns the ClientHello preset that the key agreement and

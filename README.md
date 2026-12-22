@@ -187,14 +187,14 @@ nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set.
 
 ## Supported browsers
 
-| Browser     | Windows                 | macOS                   | Linux                   | Android      | iOS                                        |
-| ----------- | ----------------------- | ----------------------- | ----------------------- | ------------ | ------------------------------------------ |
-| Chrome      | 108 to 159              | 109 to 159              | 109 to 158              | 110 to 159   |                                            |
-| Edge        | 119 to 158              | 119 to 158              | 119 to 158              | 140 to 157   |                                            |
-| Brave       | 1.46 to 1.100           | 1.46 to 1.100           | 1.46 to 1.100           | 1.56 to 1.99 |                                            |
-| Firefox     | 108 to 160              | 108 to 160              | 108 to 160              | 126 to 160   |                                            |
-| Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 |              |                                            |
-| Safari      |                         | 26.0, 27.0, 27.2        |                         |              | 18.4 to 18.6, 26.0, 26.3, 26.5, 26.6, 27.0 |
+| Browser     | Windows                 | macOS                   | Linux                   | Android       | iOS                                        |
+| ----------- | ----------------------- | ----------------------- | ----------------------- | ------------- | ------------------------------------------ |
+| Chrome      | 108 to 160              | 109 to 160              | 109 to 159              | 110 to 160    |                                            |
+| Edge        | 119 to 159              | 119 to 159              | 119 to 159              | 140 to 159    |                                            |
+| Brave       | 1.46 to 1.101           | 1.46 to 1.101           | 1.46 to 1.101           | 1.56 to 1.101 |                                            |
+| Firefox     | 108 to 162              | 108 to 162              | 108 to 162              | 126 to 162    |                                            |
+| Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 |               |                                            |
+| Safari      |                         | 26.0, 27.0, 27.2        |                         |               | 18.4 to 18.6, 26.0, 26.3, 26.5, 26.6, 27.0 |
 
 That is 3,597 stable builds across 757 release and platform pairs. A major version selects its newest build.
 Chrome and Edge also keep an exact build you ask for; other browsers use their release line, which is all their
