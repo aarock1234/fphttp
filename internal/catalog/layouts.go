@@ -46,17 +46,19 @@ var (
 )
 
 // chromiumNavigationOrder is the order Chromium assembles a frame
-// navigation in, identical in structure on every platform from 108 to 155:
-// the network prefix (Host, Connection, cache directives, authorization),
-// client hints, Accept-Language, renderer fields, DNT and Sec-GPC,
-// Upgrade-Insecure-Requests, User-Agent, Origin, Accept, fetch metadata,
-// then the network tail. It matches the Chrome 148 Windows capture, whose
-// HTTP/2 Priority follows these fields.
+// navigation in, identical in structure on every platform: the network
+// prefix (Host, Connection, cache directives, authorization), client hints,
+// renderer fields, DNT and Sec-GPC, Upgrade-Insecure-Requests, User-Agent,
+// Origin, Accept, fetch metadata, then the network tail (Referer,
+// Accept-Encoding, Accept-Language, Cookie, validators). HTTP/2 Priority
+// follows these fields.
 //
-// Accept-Language sits early, as in the Chrome 148 and 154 captures; the
-// compiled default without the ReduceAcceptLanguage field trial would
-// append it after Accept-Encoding instead. Origin follows User-Agent because
-// the browser process appends it for non-GET navigations (verified at 152+).
+// URLRequestHttpJob::AddExtraHeaders appends Accept-Encoding and then
+// Accept-Language ahead of Cookie, matching Chromium's compiled default
+// (kReduceAcceptLanguage was disabled by default and removed in 160) and
+// the Chrome 155 Windows and Chrome 159 macOS and Windows captures. Origin
+// follows User-Agent because the browser process appends it for non-GET
+// navigations (verified at 152+).
 var chromiumNavigationOrder = []string{
 	"Host",
 	"Connection",
@@ -92,7 +94,6 @@ var chromiumNavigationOrder = []string{
 	"Sec-Ch-Prefers-Reduced-Motion",
 	"Sec-Ch-Prefers-Reduced-Transparency",
 	"Save-Data",
-	"Accept-Language",
 	"Content-Type",
 	"Dnt",
 	"Sec-Gpc",
@@ -107,15 +108,16 @@ var chromiumNavigationOrder = []string{
 	"Sec-Fetch-Storage-Access",
 	"Referer",
 	"Accept-Encoding",
+	"Accept-Language",
 	"Cookie",
 	"If-None-Match",
 	"If-Modified-Since",
 }
 
 // chromiumSubresourceOrder is the order of a renderer subresource request:
-// the network prefix, the renderer's fields in the order the Chrome 148
-// Windows and 154 macOS fetch captures agree on, Accept, the CORS Origin,
-// fetch metadata, then the network tail.
+// the network prefix, the renderer's fields, Accept, the CORS Origin, fetch
+// metadata, then the network tail (Referer, Accept-Encoding,
+// Accept-Language, Cookie, validators).
 //
 // Blink copies its renderer fields in hash order (rapidhash since Chromium
 // 129), and Accept follows them. The captures show only part of that block.
@@ -123,7 +125,9 @@ var chromiumNavigationOrder = []string{
 // deliberately extend the captured list: they sit at the end of the
 // renderer block, ahead of Accept as in source, instead of after the whole
 // list in the lexical order used for unlisted fields. Their order inside
-// the block is not verified.
+// the block is not verified. Accept-Language sits after Accept-Encoding as
+// URLRequestHttpJob appends it and as Chrome 159 macOS and Windows captures
+// send it.
 var chromiumSubresourceOrder = []string{
 	"Host",
 	"Connection",
@@ -135,7 +139,6 @@ var chromiumSubresourceOrder = []string{
 	"Proxy-Authorization",
 	"Authorization",
 	"Sec-Ch-Ua-Platform",
-	"Accept-Language",
 	"Sec-Ch-Ua",
 	"Dnt",
 	"User-Agent",
@@ -175,6 +178,7 @@ var chromiumSubresourceOrder = []string{
 	"Sec-Fetch-Storage-Access",
 	"Referer",
 	"Accept-Encoding",
+	"Accept-Language",
 	"Cookie",
 	"If-None-Match",
 	"If-Modified-Since",

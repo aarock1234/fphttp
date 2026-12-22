@@ -6,10 +6,21 @@ const (
 	// q=0.9.
 	chromiumAcceptLanguage = "en-US,en;q=0.9"
 
-	// firefoxDesktopAcceptLanguage is desktop Firefox's en-US default. Its
-	// intl.accept_languages list "en-US, en" gives the second language
-	// q=0.5.
+	// firefoxDesktopAcceptLanguage is desktop Firefox's en-US default before
+	// 147. Its intl.accept_languages list "en-US, en" divided quality values
+	// evenly, giving the second language q=0.5.
 	firefoxDesktopAcceptLanguage = "en-US,en;q=0.5"
+
+	// firefoxDesktopAcceptLanguage147 is desktop Firefox's en-US default
+	// from 147 on (including ESR 153). rust_prepare_accept_languages in
+	// netwerk/base/rust-helper/src/lib.rs switched to 0.1 decrements to
+	// match Chromium, giving the second language q=0.9, confirmed in the
+	// 2026-12-21 Firefox 161.0 Windows capture.
+	firefoxDesktopAcceptLanguage147 = "en-US,en;q=0.9"
+
+	// firefoxAcceptLanguage147Major is the first Firefox major whose
+	// Accept-Language uses 0.1 quality decrements.
+	firefoxAcceptLanguage147Major = 147
 
 	// firefoxAndroidAcceptLanguage is Firefox for Android on a device whose
 	// only locale is en-US. GeckoView replaces intl.accept_languages with the
@@ -32,6 +43,10 @@ func (e Entry) AcceptLanguage() string {
 	case FamilyFirefox:
 		if e.Platform == Android {
 			return firefoxAndroidAcceptLanguage
+		}
+
+		if e.Major() >= firefoxAcceptLanguage147Major {
+			return firefoxDesktopAcceptLanguage147
 		}
 
 		return firefoxDesktopAcceptLanguage
