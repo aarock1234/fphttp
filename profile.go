@@ -47,8 +47,9 @@ type Profile struct {
 	// subdomains.
 	//
 	// A CONNECT request, which opens a tunnel, carries only Header's
-	// User-Agent and, for a Chromium release with a non-nil Header,
-	// Proxy-Connection: keep-alive, as the browser's own tunnel request does.
+	// User-Agent and, when Header is non-nil, Proxy-Connection: keep-alive
+	// for a Chromium release or Proxy-Connection and Connection: keep-alive
+	// for a Firefox release, as the browser's own tunnel request does.
 	Header Header
 
 	// HeaderOrder orders fields for top-level page loads and iframes. Names
@@ -172,6 +173,42 @@ func (p *Profile) Version() Version {
 	}
 
 	return Version(p.entry.Version)
+}
+
+// ClientHints returns the low-entropy User-Agent client hints of a Chromium
+// release (Sec-Ch-Ua, Sec-Ch-Ua-Mobile, and Sec-Ch-Ua-Platform) under
+// canonical keys, or nil for a profile without identity or a browser that
+// sends none. The caller owns the returned Header and may modify it.
+//
+// The values come from the release identity NewProfile resolved, so they
+// remain available when Header is nil.
+func (p *Profile) ClientHints() Header {
+	hints := p.clientHintValues()
+	if hints == nil {
+		return nil
+	}
+
+	return Header{
+		"Sec-Ch-Ua":          {hints.Brands},
+		"Sec-Ch-Ua-Mobile":   {hints.Mobile},
+		"Sec-Ch-Ua-Platform": {hints.Platform},
+	}
+}
+
+// Accept returns the Accept field value that the release sends for
+// destination, or "" for a profile without identity, an unknown
+// destination, or a destination on which the release sends no Accept field,
+// such as a Chromium or Safari WebSocket handshake. The zero Destination is
+// a top-level page load.
+//
+// The value comes from the release identity NewProfile resolved, so it
+// remains available when Header is nil.
+func (p *Profile) Accept(destination Destination) string {
+	if !p.hasIdentity() {
+		return ""
+	}
+
+	return p.entry.Accept(string(destination))
 }
 
 // String describes the release, such as "Chrome 152.0.7977.85 on Windows" or

@@ -32,10 +32,11 @@ var safariPriorityFields = map[fetchDestination]string{
 // document's field between Accept-Language and Accept-Encoding, as on
 // HTTP/2. No HTTP/1.1 fetch() was captured, so its field follows the
 // document's there.
-func safariPriority(destination fetchDestination) RequestPriority {
+func (e Entry) safariPriority(destination fetchDestination) RequestPriority {
 	field := safariPriorityFields[destination]
 
 	return RequestPriority{
+		HTTP2:        e.Wire.HTTP2.HeaderPriority,
 		Field:        field,
 		FieldOnHTTP1: field != "",
 	}

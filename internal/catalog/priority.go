@@ -48,7 +48,7 @@ func (e Entry) Priority(destination string) RequestPriority {
 	case FamilyFirefox:
 		return e.firefoxPriority(kind)
 	case FamilySafari:
-		return safariPriority(kind)
+		return e.safariPriority(kind)
 	default:
 		return RequestPriority{}
 	}

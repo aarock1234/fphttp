@@ -89,8 +89,11 @@ func wireInSpans(spans []span, major int) (*Wire, bool) {
 // It reports false when no hand-written span or capture covers the build.
 func wireForBuild(row build, release line) (*Wire, bool) {
 	switch row.browser {
-	case Chrome, Edge:
+	case Chrome:
 		return chromeWire(row.platform, release.major)
+
+	case Edge:
+		return edgeWire(row.platform, release.major)
 
 	case Brave:
 		engine, ok := parseVersionParts(row.engine)

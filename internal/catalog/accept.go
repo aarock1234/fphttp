@@ -23,11 +23,12 @@ const (
 	// chromiumFrameAccept155 adds JPEG XL, enabled by default from 155.
 	chromiumFrameAccept155 = "text/html,application/xhtml+xml,application/xml;q=0.9,image/jxl,image/avif,image/webp,image/apng,*/*;q=0.8"
 
-	// chromiumSignedExchange108 is Chrome's signed exchange suffix in 108
-	// and 109.
+	// chromiumSignedExchange108 is Chrome and Edge's signed exchange suffix
+	// in 108 and 109.
 	chromiumSignedExchange108 = ",application/signed-exchange;v=b3;q=0.9"
 
-	// chromiumSignedExchange110 is Chrome's signed exchange suffix from 110.
+	// chromiumSignedExchange110 is Chrome and Edge's signed exchange suffix
+	// from 110.
 	chromiumSignedExchange110 = ",application/signed-exchange;v=b3;q=0.7"
 
 	// chromiumImageAccept108 is the image Accept before JPEG XL.
@@ -156,7 +157,7 @@ func (e Entry) chromiumAccept(destination fetchDestination) string {
 		return ""
 
 	case destinationImage:
-		if e.chromiumMajor() >= chromiumJXLMajor {
+		if e.chromiumJXL() {
 			return chromiumImageAccept155
 		}
 
@@ -170,25 +171,34 @@ func (e Entry) chromiumAccept(destination fetchDestination) string {
 	}
 }
 
-// chromiumFrameAccept returns the Accept of a frame navigation. Only Chrome
-// gets the signed exchange suffix; Edge and Brave keep fphttp v1's value
-// without it, because their signed exchange default was not verified.
+// chromiumFrameAccept returns the Accept of a frame navigation. Chrome and
+// Edge append the signed exchange suffix (confirmed for Edge by an Edge 159
+// Windows capture); Brave keeps fphttp v1's value without it, because its
+// signed exchange default was not verified.
 func (e Entry) chromiumFrameAccept() string {
 	major := e.chromiumMajor()
 
 	accept := chromiumFrameAccept108
-	if major >= chromiumJXLMajor {
+	if e.chromiumJXL() {
 		accept = chromiumFrameAccept155
 	}
 
 	switch {
-	case e.Browser != Chrome:
+	case e.Browser != Chrome && e.Browser != Edge:
 		return accept
 	case major < chromiumSignedExchange110Major:
 		return accept + chromiumSignedExchange108
 	default:
 		return accept + chromiumSignedExchange110
 	}
+}
+
+// chromiumJXL reports whether a Chromium-family release advertises JPEG XL
+// (image/jxl) in its frame and image Accept values. Chrome and Brave enable
+// kJXLImageFormat by default from 155; Edge leaves it off through 159
+// (confirmed by an Edge 159 Windows capture).
+func (e Entry) chromiumJXL() bool {
+	return e.Browser != Edge && e.chromiumMajor() >= chromiumJXLMajor
 }
 
 // firefoxAccept returns Firefox's Accept. Destinations without a dedicated

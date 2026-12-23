@@ -175,7 +175,9 @@ func verifyFirefox(ctx context.Context, sources *releasefetch.Fetcher, t target)
 		return features, nil
 	}
 
-	return checkWires(t, derive, compareFirefox)
+	return checkWires(t, derive, func(entry catalog.Entry, derived firefoxFeatures) []difference {
+		return compareFirefox(entry.Wire, derived)
+	})
 }
 
 // deriveFirefox derives the release-build wire of a Firefox build from its

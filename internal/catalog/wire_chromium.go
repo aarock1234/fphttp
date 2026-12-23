@@ -183,11 +183,24 @@ var (
 		SignatureGREASE: true,
 		PriorityHeader:  true,
 	})
+
+	// edge152 is Edge from Chromium 152, which uses the Microsoft Root
+	// Store rather than the Chrome Root Store and sends no Trust Anchor
+	// IDs (confirmed by an Edge 159 Windows capture).
+	edge152 = newChromiumWire(&ChromiumWire{
+		Name:            "edge-152",
+		Hello:           ChromiumHelloMLKEM,
+		Shuffle:         true,
+		NewALPS:         true,
+		MLDSA:           true,
+		SignatureGREASE: true,
+		PriorityHeader:  true,
+	})
 )
 
 // chromeDesktopSpans assigns wires to Chrome majors on Windows, macOS, and
 // Linux. Edge uses the same table for the same major, and Brave uses it for
-// its Chromium major.
+// its Chromium major, except where an override span applies.
 //
 // Corrected against Chromium source: 130 still sent Kyber (UseMLKEM was off),
 // and 138 to 141 kept ML-KEM and the new ALPS code point. From 158 the
@@ -313,7 +326,16 @@ var braveOverrideSpans = []span{
 	},
 }
 
-// chromeWire returns the wire of a Chrome or Edge major on platform.
+// edgeOverrideSpans replaces the Chrome wire for Edge by major.
+var edgeOverrideSpans = []span{
+	{
+		first: 152,
+		last:  159,
+		wire:  edge152,
+	},
+}
+
+// chromeWire returns the wire of a Chrome major on platform.
 func chromeWire(platform Platform, major int) (*Wire, bool) {
 	switch platform {
 	case Windows, Mac, Linux:
@@ -323,6 +345,21 @@ func chromeWire(platform Platform, major int) (*Wire, bool) {
 	default:
 		return nil, false
 	}
+}
+
+// edgeWire returns the wire of an Edge major on platform. Edge follows the
+// Chrome table for its platform except where an override span applies.
+func edgeWire(platform Platform, major int) (*Wire, bool) {
+	wire, ok := chromeWire(platform, major)
+	if !ok {
+		return nil, false
+	}
+
+	if override, ok := wireInSpans(edgeOverrideSpans, major); ok {
+		return override, true
+	}
+
+	return wire, true
 }
 
 // braveWire returns the wire of a Brave release built on a Chromium major.

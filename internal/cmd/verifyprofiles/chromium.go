@@ -170,7 +170,19 @@ func checkChromiumWires(
 		return features, nil
 	}
 
-	return checkWires(t, derive, compareChromium)
+	compare := func(entry catalog.Entry, derived chromiumFeatures) []difference {
+		// Edge uses the Microsoft Root Store rather than the Chrome Root Store
+		// and does not advertise Chrome's Trust Anchor IDs (confirmed by an
+		// Edge 159 Windows capture).
+		if entry.Browser == catalog.Edge {
+			derived.trustAnchors = false
+			derived.trustAnchorIDs = nil
+		}
+
+		return compareChromium(entry.Wire, derived)
+	}
+
+	return checkWires(t, derive, compare)
 }
 
 // deriveChromium derives the compiled-default wire of a Chromium build on

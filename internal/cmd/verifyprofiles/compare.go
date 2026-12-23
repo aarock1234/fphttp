@@ -44,7 +44,7 @@ func differ[T comparable](diffs []difference, field string, catalogValue, source
 func checkWires[F any](
 	t target,
 	derive func(catalog.Platform) (F, error),
-	compare func(*catalog.Wire, F) []difference,
+	compare func(catalog.Entry, F) []difference,
 ) []finding {
 	derived, findings := derivePlatforms(t, derive)
 
@@ -56,7 +56,7 @@ func checkWires[F any](
 			continue
 		}
 
-		mismatches.add(entry, compare(entry.Wire, features))
+		mismatches.add(entry, compare(entry, features))
 	}
 
 	return append(findings, mismatches.findings(t)...)

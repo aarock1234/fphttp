@@ -176,7 +176,8 @@ for i, setting := range profile.HTTP2.Settings {
 
 `Profile.TLS.NewHello` returns the ClientHello for each connection as a
 [uTLS](https://github.com/refraction-networking/utls) spec, so you can bring your own. Setting `Profile.Header` to
-nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set.
+nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set; `Profile.ClientHints` and
+`Profile.Accept` still return the release's client hints and per-destination `Accept` values.
 
 ## Good to know
 

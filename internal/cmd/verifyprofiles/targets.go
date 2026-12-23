@@ -13,8 +13,9 @@ import (
 type sourceFamily string
 
 const (
-	// familyChromium is Chrome's source. Edge publishes none, but it uses
-	// Chrome's wire for the same Chromium major, so it joins Chrome's group.
+	// familyChromium is Chrome's source. Edge publishes none, so it joins
+	// Chrome's group and is checked against the same Chromium major except
+	// for Chrome Root Store Trust Anchor IDs, which Edge does not send.
 	familyChromium sourceFamily = "chromium"
 
 	// familyBrave is Chrome's source at the Chromium build Brave pins, with
