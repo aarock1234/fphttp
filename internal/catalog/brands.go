@@ -126,17 +126,23 @@ func productBrandName(browser Browser) string {
 		return "Microsoft Edge"
 	case Brave:
 		return "Brave"
+	case Opera:
+		return "Opera"
+	case OperaGX:
+		return "Opera GX"
 	default:
 		return "Google Chrome"
 	}
 }
 
-// productBrandMajor returns the major version of the product brand: Edge's
-// own major, and the Chromium major for Chrome and Brave.
+// productBrandMajor returns the major version of the product brand: Edge's,
+// Opera's, and Opera GX's own major, and the Chromium major for Chrome and
+// Brave.
 func (e Entry) productBrandMajor() int {
-	if e.Browser == Edge {
+	switch e.Browser {
+	case Edge, Opera, OperaGX:
 		return e.Major()
+	default:
+		return e.chromiumMajor()
 	}
-
-	return e.chromiumMajor()
 }

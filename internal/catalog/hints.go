@@ -17,7 +17,8 @@ type ClientHints struct {
 	// Brands is Sec-CH-UA: a GREASE brand, Chromium, and the product brand
 	// with their major versions, in Chromium's seeded order, such as
 	// `"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"`.
-	// The product brand is Google Chrome, Microsoft Edge, or Brave.
+	// The product brand is Google Chrome, Microsoft Edge, Brave, Opera, or
+	// Opera GX.
 	Brands string
 
 	// Mobile is Sec-CH-UA-Mobile: ?1 on Android and ?0 elsewhere.
@@ -28,7 +29,7 @@ type ClientHints struct {
 	Platform string
 
 	// FullVersion is Sec-CH-UA-Full-Version: the full product build, such as
-	// `"152.0.7977.85"`. Edge reports its own build.
+	// `"152.0.7977.85"`. Edge, Opera, and Opera GX report their own build.
 	FullVersion string
 
 	// Arch is Sec-CH-UA-Arch: `""` on Android, and empty on desktop

@@ -120,7 +120,7 @@ func newFlagSet(opts *options, values *flagValues) *flag.FlagSet {
 
 	flags.BoolVar(&opts.catalog, "catalog", false, "write the supported release catalog without sending requests")
 
-	flags.StringVar(&values.browser, "browser", string(http.BrowserChrome), "browser: chrome, edge, brave, firefox, firefox-esr, or safari")
+	flags.StringVar(&values.browser, "browser", string(http.BrowserChrome), "browser: chrome, edge, brave, opera, opera-gx, firefox, firefox-esr, or safari")
 	flags.StringVar(&values.platform, "platform", string(http.PlatformWindows), "platform: windows, mac, linux, android, ios, or ipados")
 	flags.StringVar(&values.version, "version", string(http.Latest), "browser version as NewProfile accepts it, such as 152, 152.0.7977.85, or 1.90; empty selects the newest release")
 

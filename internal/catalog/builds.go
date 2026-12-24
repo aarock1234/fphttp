@@ -20,20 +20,40 @@ type Build struct {
 	// "1.90.128".
 	Version string
 
-	// Engine is the Chromium build for Chrome and Brave and the Gecko
-	// version for Firefox, or empty when the feeds do not state it.
+	// Engine is the Chromium build for Chrome, Brave, Opera, and Opera GX
+	// and the Gecko version for Firefox, or empty when the feeds do not
+	// state it.
 	Engine string
 
-	// Released is the release date as YYYY-MM-DD.
+	// Released is the release date as YYYY-MM-DD, or empty when no feed
+	// provides one.
 	Released string
 }
 
-// Builds yields every generated build in table order, supported or not.
+// allBuilds yields every catalog build row: the generated feed rows from
+// builds_gen.go followed by the hand-cataloged Opera and Opera GX rows.
+func allBuilds() iter.Seq[build] {
+	return func(yield func(build) bool) {
+		for _, row := range builds {
+			if !yield(row) {
+				return
+			}
+		}
+
+		for _, row := range operaBuilds() {
+			if !yield(row) {
+				return
+			}
+		}
+	}
+}
+
+// Builds yields every cataloged build in table order, supported or not.
 // Tools use it to find releases the hand-written tables do not cover yet;
 // Lookup and Entries remain the way to select a supported release.
 func Builds() iter.Seq[Build] {
 	return func(yield func(Build) bool) {
-		for _, row := range builds {
+		for row := range allBuilds() {
 			generated := Build{
 				Browser:  row.browser,
 				Platform: row.platform,

@@ -19,7 +19,7 @@ var (
 		SubresourceOrder:  safariMacSubresourceOrder,
 	}
 
-	// safariIOS is Safari 26.0 through 27.0 on iPhone.
+	// safariIOS is Safari 26.0 through 27.2 on iPhone.
 	safariIOS = &Wire{
 		Name:              "safari-ios",
 		NewHello:          safari26Hello.spec,
@@ -177,6 +177,20 @@ var safariReleases = []safariRelease{
 		release: line{
 			major: 27,
 			minor: 0,
+		},
+		wire: safariIOS,
+	},
+
+	// Safari 27.2 on iPhone: captured 2026-12-24 on tls.but.sh. The
+	// connection sent the safari26Hello ClientHello (JA4
+	// t13d2013h2_a09f3c656075_7f0f34a4126d), the safariHTTP2 preface
+	// (2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p), and the
+	// safariIOSSubresourceOrder header order unchanged.
+	{
+		platform: IOS,
+		release: line{
+			major: 27,
+			minor: 2,
 		},
 		wire: safariIOS,
 	},

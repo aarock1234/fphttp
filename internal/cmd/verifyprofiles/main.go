@@ -16,8 +16,9 @@
 // overrides, and Firefox's preference defaults with GeckoView's Android
 // overrides. Field trials, enterprise policy, and remote configuration are
 // outside its scope. Safari publishes no network source, so its captured
-// wires are not derived. Edge is checked through the Chromium major it
-// shares with Chrome, excluding Chrome Root Store Trust Anchor IDs.
+// wires are not derived. Edge, Opera, and Opera GX are checked through the
+// Chromium major they share with Chrome (excluding Chrome Root Store Trust
+// Anchor IDs for Edge).
 //
 // Every file is read at a release tag or commit, so its content never
 // changes. Each one is cached on disk as <cache>/<sha256(url)>.data and

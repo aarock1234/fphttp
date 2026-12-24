@@ -11,6 +11,8 @@ var browserOrder = []Browser{
 	Chrome,
 	Edge,
 	Brave,
+	Opera,
+	OperaGX,
 	Firefox,
 	FirefoxESR,
 	Safari,
@@ -66,8 +68,11 @@ var catalogIndex = sync.OnceValue(buildIndex)
 // browser and platform.
 func buildIndex() *index {
 	grouped := make(map[trackKey][]candidate)
+	total := 0
 
-	for _, row := range builds {
+	for row := range allBuilds() {
+		total++
+
 		supported, ok := supportedCandidate(row)
 		if !ok {
 			continue
@@ -82,10 +87,10 @@ func buildIndex() *index {
 	}
 
 	// Every supported entry comes from one build, so entries never grows
-	// past len(builds) and the track subslices stay valid.
+	// past total and the track subslices stay valid.
 	result := &index{
 		tracks:  make(map[trackKey]track, len(grouped)),
-		entries: make([]Entry, 0, len(builds)),
+		entries: make([]Entry, 0, total),
 	}
 
 	for _, browser := range browserOrder {

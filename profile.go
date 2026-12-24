@@ -270,11 +270,14 @@ func (p *Profile) family() catalog.Family {
 	return p.entry.Family
 }
 
-// engineLabel names the Chromium major of a Brave release, such as
-// "Chromium 148", because Brave's own version does not reveal it. It is
-// empty for every other browser and when the Chromium build is unknown.
+// engineLabel names the Chromium major of a Brave, Opera, or Opera GX
+// release, such as "Chromium 148", because their own version does not
+// reveal it. It is empty for every other browser and when the Chromium
+// build is unknown.
 func (p *Profile) engineLabel() string {
-	if p.entry.Browser != catalog.Brave {
+	switch p.entry.Browser {
+	case catalog.Brave, catalog.Opera, catalog.OperaGX:
+	default:
 		return ""
 	}
 

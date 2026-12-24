@@ -23,8 +23,9 @@ const (
 )
 
 // line identifies a release line: the version prefix whose builds share one
-// wire. Chrome, Edge, Firefox, and Firefox ESR lines are majors ("152",
-// minor zero); Brave and Safari lines have two components ("1.90", "26.0").
+// wire. Chrome, Edge, Opera, Opera GX, Firefox, and Firefox ESR lines are
+// majors ("152", minor zero); Brave and Safari lines have two components
+// ("1.90", "26.0").
 type line struct {
 	major int
 	minor int
@@ -161,9 +162,9 @@ type versionRequest struct {
 	// It is zero when release names a Brave line instead.
 	engineMajor int
 
-	// build is a Chrome or Edge full build to report verbatim. It is empty
-	// for every other request, including full builds of other browsers,
-	// which select their line's newest cataloged build.
+	// build is a Chrome, Edge, Opera, or Opera GX full build to report
+	// verbatim. It is empty for every other request, including full builds
+	// of other browsers, which select their line's newest cataloged build.
 	build string
 }
 
@@ -176,7 +177,7 @@ func parseVersionRequest(browser Browser, version string) (versionRequest, bool)
 	}
 
 	switch browser {
-	case Chrome, Edge:
+	case Chrome, Edge, Opera, OperaGX:
 		return chromiumVersionRequest(parts, version)
 	case Brave:
 		return braveVersionRequest(parts)

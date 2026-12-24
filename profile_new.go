@@ -12,10 +12,10 @@ import (
 // selects the newest release fphttp ships.
 //
 // Accepted version forms:
-//   - Chrome and Edge: a major ("152") or any full build of it
-//     ("152.0.7977.85"). A major selects its newest cataloged build; a full
-//     build is reported verbatim, because builds within a major never differ
-//     on the wire.
+//   - Chrome, Edge, Opera, and Opera GX: a major ("152" or "142") or any
+//     full build of it ("152.0.7977.85" or "142.0.0.0"). A major selects
+//     its newest cataloged build; a full build is reported verbatim,
+//     because builds within a major never differ on the wire.
 //   - Brave: a Brave line ("1.90"), a full Brave build ("1.90.128"), or the
 //     Chromium major of a Brave line ("148"). The profile reports Brave's
 //     own version.

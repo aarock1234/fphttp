@@ -199,8 +199,9 @@ var (
 )
 
 // chromeDesktopSpans assigns wires to Chrome majors on Windows, macOS, and
-// Linux. Edge uses the same table for the same major, and Brave uses it for
-// its Chromium major, except where an override span applies.
+// Linux. Edge uses the same table for the same major, and Brave, Opera, and
+// Opera GX use it for their Chromium major, except where an override span
+// applies.
 //
 // Corrected against Chromium source: 130 still sent Kyber (UseMLKEM was off),
 // and 138 to 141 kept ML-KEM and the new ALPS code point. From 158 the
@@ -376,6 +377,20 @@ func braveWire(platform Platform, engineMajor int) (*Wire, bool) {
 	}
 
 	return wire, true
+}
+
+// operaWire returns the wire of an Opera or Opera GX release built on a
+// Chromium major. Opera and Opera GX follow the Chrome desktop table for
+// their Chromium major (confirmed by 2026-12-24 tls.but.sh captures of
+// Opera 142 and Opera GX 142 on Windows with Chromium 159, which sent the
+// chromium153 ClientHello and HTTP/2 preface unchanged).
+func operaWire(platform Platform, engineMajor int) (*Wire, bool) {
+	switch platform {
+	case Windows, Mac:
+		return wireInSpans(chromeDesktopSpans, engineMajor)
+	default:
+		return nil, false
+	}
 }
 
 // newChromiumWire builds the shared Wire for a Chromium feature set. The

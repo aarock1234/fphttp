@@ -16,6 +16,12 @@ const (
 	// such as "1.90".
 	BrowserBrave Browser = "brave"
 
+	// BrowserOpera is Opera.
+	BrowserOpera Browser = "opera"
+
+	// BrowserOperaGX is Opera GX.
+	BrowserOperaGX Browser = "opera-gx"
+
 	// BrowserFirefox is Mozilla Firefox on the stable release track.
 	BrowserFirefox Browser = "firefox"
 
@@ -71,6 +77,10 @@ func (b Browser) displayName() string {
 		return "Edge"
 	case BrowserBrave:
 		return "Brave"
+	case BrowserOpera:
+		return "Opera"
+	case BrowserOperaGX:
+		return "Opera GX"
 	case BrowserFirefox:
 		return "Firefox"
 	case BrowserFirefoxESR:

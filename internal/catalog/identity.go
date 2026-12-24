@@ -67,7 +67,7 @@ func (e Entry) UserAgent() string {
 
 // chromiumUserAgent returns the reduced Chromium User-Agent: the frozen
 // platform token and the Chromium major with a zeroed minor version, plus
-// Edge's own product token. Brave sends exactly Chrome's string.
+// Edge's or Opera's own product token. Brave sends exactly Chrome's string.
 func (e Entry) chromiumUserAgent() string {
 	system := chromiumSystem(e.Platform)
 	if system == "" {
@@ -86,11 +86,14 @@ func (e Entry) chromiumUserAgent() string {
 		product,
 	)
 
-	if e.Browser != Edge {
+	switch e.Browser {
+	case Edge:
+		return userAgent + " " + edgeToken(e.Platform) + "/" + reducedVersion(e.Major())
+	case Opera, OperaGX:
+		return userAgent + " OPR/" + reducedVersion(e.Major())
+	default:
 		return userAgent
 	}
-
-	return userAgent + " " + edgeToken(e.Platform) + "/" + reducedVersion(e.Major())
 }
 
 // chromiumSystem returns the reduced Chromium platform token, or "" for a

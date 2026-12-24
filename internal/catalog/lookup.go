@@ -10,7 +10,8 @@ import (
 // selects. An empty version selects the newest release.
 //
 // Accepted version forms:
-//   - Chrome and Edge: a major ("152") or a full build ("152.0.7977.85").
+//   - Chrome, Edge, Opera, and Opera GX: a major ("152" or "142") or a
+//     full build ("152.0.7977.85" or "142.0.0.0").
 //   - Brave: a Brave line ("1.90"), a full Brave build ("1.90.128"), or the
 //     Chromium major of a Brave line ("148").
 //   - Firefox and Firefox ESR: a major ("150") or a full build ("150.0.3").
@@ -23,9 +24,10 @@ import (
 // catalog describes only the newest build of each line and earlier builds
 // can differ on the wire, as Firefox 128.0 and 128.0.3 do.
 //
-// A Chrome or Edge full build is reported verbatim instead, because builds
-// within a Chromium major never differ on the wire. A verbatim build that
-// the catalog does not list has an empty Released date.
+// A Chrome, Edge, Opera, or Opera GX full build is reported verbatim
+// instead, because builds within a Chromium major never differ on the wire.
+// A verbatim build that the catalog does not list has an empty Released
+// date.
 //
 // A version newer than the newest supported release returns the newest entry
 // together with an error wrapping ErrVersionTooNew. Other failures return a
@@ -103,8 +105,8 @@ func (t track) find(request versionRequest) (int, bool) {
 
 // findEngineMajor returns the newest release built on a Chromium major.
 func (t track) findEngineMajor(engineMajor int) (int, bool) {
-	for position := len(t.entries) - 1; position >= 0; position-- {
-		if entryEngineMajor(t.entries[position]) == engineMajor {
+	for position, v := range slices.Backward(t.entries) {
+		if entryEngineMajor(v) == engineMajor {
 			return position, true
 		}
 	}
@@ -114,8 +116,8 @@ func (t track) findEngineMajor(engineMajor int) (int, bool) {
 
 // findMajor returns the newest release line with a major version.
 func (t track) findMajor(major int) (int, bool) {
-	for position := len(t.lines) - 1; position >= 0; position-- {
-		if t.lines[position].major == major {
+	for position, v := range slices.Backward(t.lines) {
+		if v.major == major {
 			return position, true
 		}
 	}
@@ -151,11 +153,15 @@ func entryEngineMajor(entry Entry) int {
 	return parts.major()
 }
 
-// withBuild reports a requested Chrome or Edge full build verbatim on the
-// entry of its major. Every other browser keeps the entry's own build. A
-// Chrome build is also its Chromium build; Edge records none.
+// withBuild reports a requested Chrome, Edge, Opera, or Opera GX full build
+// verbatim on the entry of its major. Every other browser keeps the entry's
+// own build. A Chrome build is also its Chromium build; Edge records none,
+// and Opera and Opera GX keep their paired Chromium build.
 func withBuild(entry Entry, build string) Entry {
-	verbatim := entry.Browser == Chrome || entry.Browser == Edge
+	verbatim := entry.Browser == Chrome ||
+		entry.Browser == Edge ||
+		entry.Browser == Opera ||
+		entry.Browser == OperaGX
 	if !verbatim || build == "" || build == entry.Version {
 		return entry
 	}
