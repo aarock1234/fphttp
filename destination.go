@@ -1,6 +1,10 @@
 package http
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/aarock1234/fphttp/v2/internal/catalog"
+)
 
 // Destination is the kind of resource a request loads, as sent in
 // Sec-Fetch-Dest. The zero value is a top-level page load.
@@ -165,19 +169,25 @@ func (d Destination) validate() error {
 	return fmt.Errorf("fphttp: unknown request destination %q", string(d))
 }
 
-// navigation reports whether d loads a document into a frame: a top-level
-// page load, an iframe or frame load, or the content frame of an object or
-// embed element. Navigations use mode navigate, include credentials, and
-// are ordered by Profile.HeaderOrder.
+// navigation reports whether d loads a document into a frame under Chromium's
+// rules (document, iframe, frame, object, or embed).
 func (d Destination) navigation() bool {
+	return d.navigationFor(catalog.FamilyChromium)
+}
+
+// navigationFor reports whether family loads d as a frame navigation. Every
+// family treats document, iframe, and frame as navigations; Chromium (and
+// custom profiles with no family identity) also treat object and embed as
+// navigations, whereas Firefox and Safari load them as subresources.
+func (d Destination) navigationFor(family catalog.Family) bool {
 	switch d {
 	case "",
 		DestinationDocument,
 		DestinationIframe,
-		DestinationFrame,
-		DestinationObject,
-		DestinationEmbed:
+		DestinationFrame:
 		return true
+	case DestinationObject, DestinationEmbed:
+		return family == catalog.FamilyChromium || family == 0
 	default:
 		return false
 	}
@@ -210,7 +220,13 @@ func (d Destination) secFetchDest() string {
 // use cors; worker scripts use same-origin; WebSocket handshakes use
 // websocket; every other subresource uses no-cors. d must be valid.
 func (d Destination) mode() fetchMode {
-	if d.navigation() {
+	return d.modeFor(catalog.FamilyChromium)
+}
+
+// modeFor returns the Sec-Fetch-Mode value family sends for d, keeping object
+// and embed aligned with each engine family's navigation rules.
+func (d Destination) modeFor(family catalog.Family) fetchMode {
+	if d.navigationFor(family) {
 		return modeNavigate
 	}
 

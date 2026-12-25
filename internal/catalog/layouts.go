@@ -1,22 +1,20 @@
 package catalog
 
+import "github.com/aarock1234/fphttp/v2/internal/fingerprint"
+
 // Header layouts per engine family. Orders list canonical field names in
-// wire order. The Chromium and Firefox orders come from browser source and
-// captures. The Safari orders follow their captures, then list uncaptured
-// fields in lexical order, as fphttp v1 placed them, and end with
-// Connection.
+// wire order, with fingerprint.UnlistedHeaderOrder marking where caller-set
+// or uncaptured fields are placed (in lexical order) so trailing network
+// fields such as Cookie and Connection stay at the end of the request.
 //
-// A field an order leaves out, such as Transfer-Encoding in the Firefox and
-// Safari orders, follows the listed fields in the lexical order fphttp uses
-// for unlisted fields. HTTP/2 drops the connection-specific fields (Host,
-// Connection, Proxy-Connection, Transfer-Encoding) on the wire. Every slice
-// and map here is shared by all wires of its family and must not be
-// modified.
+// HTTP/2 drops the connection-specific fields (Host, Connection,
+// Proxy-Connection, Transfer-Encoding) on the wire. Every slice and map here
+// is shared by all wires of its family and must not be modified.
 //
 // The fields a browser appends after every other field on HTTP/2 only,
 // Chromium's Priority and Firefox's Te, are deliberately not listed: the
-// HTTP/2 transport encodes unlisted added fields after every other field,
-// listed or not, as the browsers do.
+// HTTP/2 transport appends unlisted added fields strictly after both listed
+// and unlisted fields, as the browsers do.
 
 // Pseudo-header orders.
 var (
@@ -94,6 +92,7 @@ var chromiumNavigationOrder = []string{
 	"Sec-Ch-Prefers-Reduced-Motion",
 	"Sec-Ch-Prefers-Reduced-Transparency",
 	"Save-Data",
+	fingerprint.UnlistedHeaderOrder,
 	"Content-Type",
 	"Dnt",
 	"Sec-Gpc",
@@ -170,6 +169,7 @@ var chromiumSubresourceOrder = []string{
 	"Sec-Ch-Prefers-Reduced-Motion",
 	"Sec-Ch-Prefers-Reduced-Transparency",
 	"Save-Data",
+	fingerprint.UnlistedHeaderOrder,
 	"Accept",
 	"Origin",
 	"Sec-Fetch-Site",
@@ -205,6 +205,7 @@ var chromiumWebSocketOrder = []string{
 	"Upgrade",
 	"Origin",
 	"Sec-Websocket-Version",
+	fingerprint.UnlistedHeaderOrder,
 	"Accept-Encoding",
 	"Accept-Language",
 	"Cookie",
@@ -259,12 +260,13 @@ var chromiumHeaderCase = map[string]string{
 }
 
 // firefoxNavigationOrder is Firefox's field insertion order for document
-// and iframe loads, the same from 102 to 158 and on every ESR: Host and the
-// standard fields, loader fields (Referer, upload fields), BeginConnect
-// fields (storage access from 147, Origin, DNT, Sec-GPC, authorization,
-// Connection), Cookie, Upgrade-Insecure-Requests and fetch metadata, cache
-// validators, Priority (from 126), and cache directives. Te, which Firefox
-// appends last on HTTP/2 only, is left to the HTTP/2 transport.
+// and iframe loads, the same from 102 through 162 and on every ESR: Host
+// and the standard fields, loader fields (Referer, upload fields),
+// BeginConnect fields (storage access from 147, Origin, DNT, Sec-GPC,
+// authorization, Connection), Cookie, Upgrade-Insecure-Requests and fetch
+// metadata, cache validators, Priority (from 126), and cache directives.
+// Te, which Firefox appends last on HTTP/2 only, is left to the HTTP/2
+// transport.
 //
 // The positions of Content-Type and Content-Length on form-POST navigations
 // and of Proxy-Authorization are not verified; they follow the subresource
@@ -276,6 +278,7 @@ var firefoxNavigationOrder = []string{
 	"Accept-Language",
 	"Accept-Encoding",
 	"Content-Type",
+	fingerprint.UnlistedHeaderOrder,
 	"Referer",
 	"Content-Length",
 	"Sec-Fetch-Storage-Access",
@@ -312,6 +315,7 @@ var firefoxSubresourceOrder = []string{
 	"Accept-Encoding",
 	"Content-Type",
 	"Range",
+	fingerprint.UnlistedHeaderOrder,
 	"Referer",
 	"Content-Length",
 	"Sec-Fetch-Storage-Access",
@@ -333,7 +337,7 @@ var firefoxSubresourceOrder = []string{
 }
 
 // firefoxWebSocketOrder is Firefox's field insertion order for a WebSocket
-// handshake, the same from 102 to 158, from source; no handshake was
+// handshake, the same from 102 through 162, from source; no handshake was
 // captured. The standard fields come first, then the fields
 // WebSocketChannel::SetupRequest sets, then the BeginConnect fields as in
 // firefoxNavigationOrder, fetch metadata, the cache-bypass fields, and
@@ -345,6 +349,7 @@ var firefoxWebSocketOrder = []string{
 	"Accept",
 	"Accept-Language",
 	"Accept-Encoding",
+	fingerprint.UnlistedHeaderOrder,
 	"Sec-Websocket-Version",
 	"Origin",
 	"Sec-Websocket-Protocol",
@@ -380,20 +385,20 @@ var firefoxHeaderCase = map[string]string{
 	"Te":                       "TE",
 }
 
-// safariNavigationOrder is the captured Safari 26 and 27 navigation order on
-// macOS and iPhone. Safari sends neither Upgrade-Insecure-Requests nor
-// Sec-Fetch-User on these navigations, so the order omits both, and
+// safariNavigationOrder is the captured Safari 18, 26, and 27 navigation
+// order on macOS and iPhone. Safari sends neither Upgrade-Insecure-Requests
+// nor Sec-Fetch-User on these navigations, so the order omits both, and
 // Entry.UpgradeInsecureRequests and Entry.SecFetchUser return "" for Safari.
 //
 // Referer, Cookie, and Connection come from a published HTTP/1.1 page load
 // of Safari 18.6 on iPhone, whose other fields are in the captured order:
 // Referer follows Accept, and Cookie and then Connection: keep-alive end
 // the request. A Safari 26.2 page load on macOS ends with Connection too.
-// No HTTP/2 navigation with a Referer was captured, so HTTP/2 shares the
-// HTTP/1.1 position, as it does for every field captured on both.
-//
-// The other uncaptured fields sit between Accept-Encoding and Cookie in
-// lexical order so Cookie and Connection always end the request.
+// No HTTP/2 navigation with a Referer or form-POST body was captured, so
+// HTTP/2 shares the HTTP/1.1 Referer position and uncaptured fields
+// (including Content-Type, Content-Length, Origin, and custom headers at
+// fingerprint.UnlistedHeaderOrder) sit between Accept-Encoding and Cookie
+// so Cookie and Connection always end the request.
 var safariNavigationOrder = []string{
 	"Host",
 	"Sec-Fetch-Dest",
@@ -414,6 +419,7 @@ var safariNavigationOrder = []string{
 	"Origin",
 	"Pragma",
 	"Proxy-Authorization",
+	fingerprint.UnlistedHeaderOrder,
 	"Cookie",
 	"Connection",
 }
@@ -454,6 +460,7 @@ var safariMacSubresourceOrder = []string{
 	"If-None-Match",
 	"Proxy-Authorization",
 	"Range",
+	fingerprint.UnlistedHeaderOrder,
 	"Cookie",
 	"Connection",
 }
@@ -465,8 +472,8 @@ var safariMacSubresourceOrder = []string{
 // Content-Type precedes Sec-Fetch-Site, Origin sits beside Sec-Fetch-Mode,
 // Referer sits between User-Agent and Sec-Fetch-Dest, Content-Length sits
 // beside Sec-Fetch-Dest ahead of Accept-Language, and Cookie then
-// Connection end the request. Uncaptured fields sit between Accept-Encoding
-// and Cookie in lexical order.
+// Connection end the request. Uncaptured and caller-set fields sit between
+// Accept-Encoding and Cookie in lexical order.
 var safariIOSSubresourceOrder = []string{
 	"Host",
 	"Accept",
@@ -488,6 +495,7 @@ var safariIOSSubresourceOrder = []string{
 	"If-None-Match",
 	"Proxy-Authorization",
 	"Range",
+	fingerprint.UnlistedHeaderOrder,
 	"Cookie",
 	"Connection",
 }

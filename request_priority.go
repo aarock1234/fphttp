@@ -2,10 +2,49 @@ package http
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/aarock1234/fphttp/v2/internal/catalog"
 	"github.com/aarock1234/fphttp/v2/internal/fingerprint"
 )
+
+// routeChromiumPriority moves a caller-supplied Priority field on a
+// Chromium-family profile into H2PriorityHeader unless the active header order
+// explicitly lists Priority. Chromium sends Priority on HTTP/2 only and places
+// it strictly last; empty suppression entries stay in Header so generation
+// still suppresses the field.
+func routeChromiumPriority(request *Request, snapshot *Profile) {
+	if snapshot.family() != catalog.FamilyChromium || request.H2PriorityHeader != "" {
+		return
+	}
+
+	values, present := request.Header["Priority"]
+	if !present || emptyFieldValues(values) {
+		return
+	}
+
+	order := resolveOrder(request.HeaderOrder, snapshot.HeaderOrder)
+	for _, name := range order {
+		if strings.EqualFold(name, "Priority") {
+			return
+		}
+	}
+
+	priority := ""
+	for _, value := range values {
+		if value != "" {
+			priority = value
+
+			break
+		}
+	}
+	if priority == "" {
+		return
+	}
+
+	request.H2PriorityHeader = priority
+	delete(request.Header, "Priority")
+}
 
 // selectHTTP2Priority gives a prepared request whose H2Priority is nil the
 // HTTP/2 HEADERS priority the release uses for its Destination (catalog

@@ -632,9 +632,10 @@ func (c *Client) do(req *Request) (retres *Response, reterr error) {
 		reqBodyClosed = false // have we closed the current req.Body?
 
 		// Redirect behavior:
-		redirectMethod        string
-		includeBody           = true
-		stripSensitiveHeaders = false
+		redirectMethod          string
+		includeBody             = true
+		stripSensitiveHeaders   = false
+		stripCrossOriginHeaders = false
 	)
 	uerr := func(err error) error {
 		// the body may have been closed already by c.send()
@@ -720,7 +721,10 @@ func (c *Client) do(req *Request) (retres *Response, reterr error) {
 					stripSensitiveHeaders = true
 				}
 			}
-			copyHeaders(req, stripSensitiveHeaders, !includeBody)
+			if !stripCrossOriginHeaders && !sameOrigin(reqs[0].URL, req.URL) {
+				stripCrossOriginHeaders = true
+			}
+			copyHeaders(req, stripSensitiveHeaders, !includeBody, stripCrossOriginHeaders)
 			// Add the Referer header from the most recent
 			// request URL to the new one, if it's not https->http:
 			if ref := refererForURL(reqs[len(reqs)-1].URL, req.URL, req.Header.Get("Referer")); ref != "" {
@@ -783,6 +787,7 @@ func (c *Client) do(req *Request) (retres *Response, reterr error) {
 			redirectMethod = ""
 			includeBody = true
 			stripSensitiveHeaders = false
+			stripCrossOriginHeaders = false
 			continue
 		}
 
@@ -804,7 +809,7 @@ func (c *Client) do(req *Request) (retres *Response, reterr error) {
 // makeHeadersCopier makes a function that copies headers from the
 // initial Request, ireq. For every redirect, this function must be called
 // so that it can copy headers into the upcoming Request.
-func (c *Client) makeHeadersCopier(ireq *Request) func(req *Request, stripSensitiveHeaders, stripBodyHeaders bool) {
+func (c *Client) makeHeadersCopier(ireq *Request) func(req *Request, stripSensitiveHeaders, stripBodyHeaders, stripCrossOriginHeaders bool) {
 	// The headers to copy are from the very initial request.
 	// We use a closured callback to keep a reference to these original headers.
 	var (
@@ -818,7 +823,7 @@ func (c *Client) makeHeadersCopier(ireq *Request) func(req *Request, stripSensit
 		}
 	}
 
-	return func(req *Request, stripSensitiveHeaders, stripBodyHeaders bool) {
+	return func(req *Request, stripSensitiveHeaders, stripBodyHeaders, stripCrossOriginHeaders bool) {
 		// If Jar is present and there was some initial cookies provided
 		// via the request header, then we may need to alter the initial
 		// cookies as we follow redirects since each redirect may end up
@@ -857,6 +862,7 @@ func (c *Client) makeHeadersCopier(ireq *Request) func(req *Request, stripSensit
 		for k, vv := range ireqhdr {
 			sensitive := false
 			body := false
+			crossOrigin := false
 			switch CanonicalHeaderKey(k) {
 			case "Authorization", "Www-Authenticate", "Cookie", "Cookie2",
 				"Proxy-Authorization", "Proxy-Authenticate":
@@ -869,10 +875,18 @@ func (c *Client) makeHeadersCopier(ireq *Request) func(req *Request, stripSensit
 				// https://fetch.spec.whatwg.org/#http-redirect-fetch
 				body = true
 
+			case "Origin", "Sec-Fetch-Site", "Sec-Fetch-User":
+				// Caller-set origin and fetch-site metadata become stale once
+				// a redirect leaves the initial origin; a Profile recomputes
+				// them from the redirect chain.
+				crossOrigin = true
+
 			}
-			if !(sensitive && stripSensitiveHeaders) && !(body && stripBodyHeaders) {
-				req.Header[k] = vv
+			if (sensitive && stripSensitiveHeaders) || (body && stripBodyHeaders) || (crossOrigin && stripCrossOriginHeaders) {
+				continue
 			}
+
+			req.Header[k] = vv
 		}
 	}
 }

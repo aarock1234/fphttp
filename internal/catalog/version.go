@@ -294,10 +294,12 @@ func versionAtLeast(version, minimum string) bool {
 	return parts.compare(floor) >= 0
 }
 
-// completeBuild reports whether version is a full four-part Chromium build,
-// such as "152.0.7977.85".
+// completeBuild reports whether version is a concrete four-part Chromium build
+// (not a reduced placeholder such as "142.0.0.0"), for example
+// "152.0.7977.85".
 func completeBuild(version string) bool {
 	parts, ok := parseVersionParts(version)
 
-	return ok && parts.count == maxVersionParts
+	return ok && parts.count == maxVersionParts &&
+		(parts.values[1] != 0 || parts.values[2] != 0 || parts.values[3] != 0)
 }

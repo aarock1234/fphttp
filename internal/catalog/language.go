@@ -27,8 +27,8 @@ const (
 	// device locales, joined without quality values.
 	firefoxAndroidAcceptLanguage = "en-US"
 
-	// safariAcceptLanguage is Safari on an English system, captured from
-	// Safari 26.0.1 and 27 on macOS and iPhone.
+	// safariAcceptLanguage is Safari on an English system, shared across
+	// Safari 18, 26, and 27 on macOS and iPhone.
 	safariAcceptLanguage = "en-US,en;q=0.9"
 )
 

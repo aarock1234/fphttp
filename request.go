@@ -349,8 +349,9 @@ type Request struct {
 
 	// HeaderOrder specifies the order in which HTTP/1.1 headers are
 	// written on the wire. Names match fields ignoring case, so
-	// "content-type" orders the Content-Type field. Headers present in
-	// the request but absent from this list are appended in sorted order.
+	// "content-type" orders the Content-Type field. HeaderOrderUnlisted
+	// ("*") may appear once to place unlisted fields (in sorted order) at
+	// that position; otherwise unlisted fields are appended in sorted order.
 	//
 	// For HTTP/2, this controls the iteration order of regular
 	// (non-pseudo) headers; names are lowercased automatically.

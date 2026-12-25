@@ -54,9 +54,10 @@ func (e Entry) brands() string {
 }
 
 // fullVersionList returns the Sec-CH-UA-Full-Version-List brand list with
-// full versions. Brave zeroes all but the major of every brand. Chrome and
-// Edge need the full Chromium build, so the list is "" when Engine does not
-// hold one, as for Edge.
+// full versions. Brave zeroes all but the major of every brand. Other
+// Chromium-family browsers need both a concrete Chromium build and a concrete
+// product build, so the list is "" when either is missing or a reduced
+// placeholder (such as Edge, or Opera without a caller-supplied build).
 func (e Entry) fullVersionList() string {
 	major := e.chromiumMajor()
 
@@ -77,7 +78,7 @@ func (e Entry) fullVersionList() string {
 		})
 	}
 
-	if !completeBuild(e.Engine) {
+	if !completeBuild(e.Engine) || !completeBuild(e.Version) {
 		return ""
 	}
 

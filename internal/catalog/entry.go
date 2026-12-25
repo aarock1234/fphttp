@@ -13,8 +13,8 @@ func (e Entry) Major() int {
 }
 
 // chromiumMajor returns the Chromium major of a Chromium-family release.
-// Chrome and Brave record their Chromium build in Engine. Edge records none,
-// but its Chromium major equals its own major.
+// Chrome, Brave, Opera, and Opera GX record their Chromium build in Engine.
+// Edge records none, and its Chromium major equals its own major.
 func (e Entry) chromiumMajor() int {
 	if major := entryEngineMajor(e); major != 0 {
 		return major

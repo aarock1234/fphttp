@@ -250,8 +250,10 @@ func safariHTTP2() fingerprint.HTTP2 {
 
 // safari18HTTP2 returns the captured Safari 18 HTTP/2 template: the shared
 // Safari preface, plus the priority Safari 18 put on its HEADERS frames and
-// Safari 26 stopped sending. HeaderPriority models a top-level document:
-// weight byte 255 on the root, not exclusive.
+// Safari 26 stopped sending. HeaderPriority carries weight byte 255 on the
+// root (not exclusive); because no per-destination Safari 18 subresource
+// HEADERS priority was captured, safariPriority applies this same priority
+// across destinations.
 //
 // No published hash records a HEADERS priority, so this one rests on the
 // bogdanfinn tls-client Safari_IOS_18_5 and tlsprint

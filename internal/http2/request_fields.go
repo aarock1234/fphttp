@@ -3,28 +3,17 @@ package http2
 import (
 	"maps"
 	"net/textproto"
-	"slices"
 	"strings"
 
 	"github.com/aarock1234/fphttp/v2/internal/fingerprint"
 )
 
-// encodeAddedFieldNames are fields EncodeHeaders can add outside the
-// request's Header map. Reserving their positions keeps added fields after
-// them when they appear.
-var encodeAddedFieldNames = []string{
-	"Accept-Encoding",
-	"Content-Length",
-	"Trailer",
-	"User-Agent",
-}
-
 // requestHeadersToEncode returns the fields and the order to encode for
 // req: its Header plus the fields the transport adds, each only when Header
 // does not have it under any spelling. The Priority field from
 // H2PriorityHeader comes first, then LastFields in order. Added fields that
-// headerOrder does not list follow every other field. req.Header is never
-// modified; when fields are added, the result is a copy.
+// headerOrder does not list follow every other field, listed or unlisted.
+// req.Header is never modified; when fields are added, the result is a copy.
 func requestHeadersToEncode(req *ClientRequest, headerOrder []string) (Header, []string) {
 	added := addedRequestFields(req)
 	if len(added) == 0 {
@@ -40,7 +29,7 @@ func requestHeadersToEncode(req *ClientRequest, headerOrder []string) (Header, [
 		headers[field.Name] = append(headers[field.Name], field.Value)
 	}
 
-	return headers, addedFieldsOrder(headers, headerOrder, added)
+	return headers, addedFieldsOrder(headerOrder, added)
 }
 
 // addedRequestFields returns the fields the transport adds to req's Header,
@@ -81,13 +70,19 @@ func hasField(headers Header, name string) bool {
 	return false
 }
 
-// addedFieldsOrder returns the order that places the added fields last. When
-// headerOrder lists every added field, it is returned as it is. Otherwise
-// the result lists headerOrder, then every other field in sorted order, then
-// the unlisted added fields in the order they were added.
-func addedFieldsOrder(headers Header, headerOrder []string, added []fingerprint.Field) []string {
+// addedFieldsOrder returns an order that places unlisted added fields strictly
+// after every listed and unlisted field. When headerOrder already lists every
+// added field, it is returned unchanged.
+func addedFieldsOrder(headerOrder []string, added []fingerprint.Field) []string {
 	listed := make(map[string]bool, len(headerOrder)+len(added))
+	hasUnlistedSlot := false
 	for _, name := range headerOrder {
+		if name == fingerprint.UnlistedHeaderOrder {
+			hasUnlistedSlot = true
+
+			continue
+		}
+
 		listed[strings.ToLower(name)] = true
 	}
 
@@ -106,38 +101,16 @@ func addedFieldsOrder(headers Header, headerOrder []string, added []fingerprint.
 		return headerOrder
 	}
 
-	order := slices.Clone(headerOrder)
-	order = append(order, unlistedFieldNames(headers, listed)...)
+	extra := len(last)
+	if !hasUnlistedSlot {
+		extra++
+	}
+
+	order := make([]string, 0, len(headerOrder)+extra)
+	order = append(order, headerOrder...)
+	if !hasUnlistedSlot {
+		order = append(order, fingerprint.UnlistedHeaderOrder)
+	}
 
 	return append(order, last...)
-}
-
-// unlistedFieldNames returns, in sorted order and canonical form, the
-// regular fields of headers and the fields EncodeHeaders may add that
-// listed does not contain. listed is keyed by lowercase name and is updated
-// with every returned name.
-func unlistedFieldNames(headers Header, listed map[string]bool) []string {
-	var unlisted []string
-
-	add := func(name string) {
-		key := strings.ToLower(name)
-		if strings.HasPrefix(name, ":") || listed[key] {
-			return
-		}
-
-		listed[key] = true
-		unlisted = append(unlisted, textproto.CanonicalMIMEHeaderKey(name))
-	}
-
-	for name := range headers {
-		add(name)
-	}
-
-	for _, name := range encodeAddedFieldNames {
-		add(name)
-	}
-
-	slices.Sort(unlisted)
-
-	return unlisted
 }

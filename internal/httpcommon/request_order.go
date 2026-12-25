@@ -4,6 +4,8 @@ import (
 	"cmp"
 	"slices"
 	"strings"
+
+	"github.com/aarock1234/fphttp/v2/internal/fingerprint"
 )
 
 type requestHeaderField struct {
@@ -26,36 +28,19 @@ func orderRequestHeaders(enumerate func(func(string, string)), param EncodeHeade
 	})
 
 	if len(param.PseudoHeaderOrder) > 0 {
-		ranks := headerRanks(param.PseudoHeaderOrder)
+		pseudoIndex := fingerprint.IndexHeaderOrder(param.PseudoHeaderOrder)
 		slices.SortStableFunc(pseudoHeaders, func(a, b requestHeaderField) int {
-			rankA, rankB := ranks[a.name], ranks[b.name]
-			if rankA == 0 {
-				rankA = len(ranks) + 1
-			}
-			if rankB == 0 {
-				rankB = len(ranks) + 1
-			}
-
-			return cmp.Compare(rankA, rankB)
+			return cmp.Compare(pseudoIndex.Rank(a.name), pseudoIndex.Rank(b.name))
 		})
 	}
 	if len(param.HeaderOrder) > 0 {
-		ranks := headerRanks(param.HeaderOrder)
+		headerIndex := fingerprint.IndexHeaderOrder(param.HeaderOrder)
 		slices.SortStableFunc(headers, func(a, b requestHeaderField) int {
-			nameA := strings.ToLower(a.name)
-			nameB := strings.ToLower(b.name)
-			rankA, rankB := ranks[nameA], ranks[nameB]
-			if rankA == 0 {
-				rankA = len(ranks) + 1
-			}
-			if rankB == 0 {
-				rankB = len(ranks) + 1
-			}
-			if result := cmp.Compare(rankA, rankB); result != 0 {
+			if result := cmp.Compare(headerIndex.Rank(a.name), headerIndex.Rank(b.name)); result != 0 {
 				return result
 			}
 
-			return strings.Compare(nameA, nameB)
+			return strings.Compare(strings.ToLower(a.name), strings.ToLower(b.name))
 		})
 	}
 
@@ -67,13 +52,4 @@ func orderRequestHeaders(enumerate func(func(string, string)), param EncodeHeade
 			write(field.name, field.value)
 		}
 	}
-}
-
-func headerRanks(order []string) map[string]int {
-	ranks := make(map[string]int, len(order))
-	for i, name := range order {
-		ranks[strings.ToLower(name)] = i + 1
-	}
-
-	return ranks
 }

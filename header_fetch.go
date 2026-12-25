@@ -19,11 +19,50 @@ func (g *fieldGenerator) fetchMetadata() {
 	}
 
 	destination := g.request.Destination
+	initiator := fetchInitiator(g.request, g.chain)
 
-	g.addMissing("Sec-Fetch-Site", secFetchSite(g.request.Initiator, g.chain))
-	g.addMissing("Sec-Fetch-Mode", string(destination.mode()))
+	g.addMissing("Sec-Fetch-Site", secFetchSite(initiator, g.chain))
+	g.addMissing("Sec-Fetch-Mode", string(destination.modeFor(g.entry.Family)))
 	g.addMissing("Sec-Fetch-User", g.entry.SecFetchUser(g.destination()))
 	g.addMissing("Sec-Fetch-Dest", destination.secFetchDest())
+}
+
+// fetchInitiator returns the initiator URL used to derive Sec-Fetch-Site. An
+// explicit Request.Initiator always wins. Otherwise, a valid HTTP(S) Referer
+// or Origin header supplies the initiator so Sec-Fetch-Site never contradicts
+// caller-set Referer or Origin metadata. Non-top-level requests without any
+// of those fall back to the first hop's URL so subresources never emit
+// Sec-Fetch-Site: none.
+func fetchInitiator(request *Request, chain []*Request) *url.URL {
+	if request.Initiator != nil {
+		return request.Initiator
+	}
+
+	for _, name := range []string{"Referer", "Origin"} {
+		if parsed := parseHTTPURL(request.Header.Get(name)); parsed != nil {
+			return parsed
+		}
+	}
+
+	if !request.Destination.topLevel() && len(chain) > 0 {
+		return chain[0].URL
+	}
+
+	return nil
+}
+
+// parseHTTPURL parses raw as an http or https URL with a non-empty host.
+func parseHTTPURL(raw string) *url.URL {
+	if raw == "" || raw == "null" {
+		return nil
+	}
+
+	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" || (parsed.Scheme != "http" && parsed.Scheme != "https") {
+		return nil
+	}
+
+	return parsed
 }
 
 // webSocketFetchMetadata adds the fetch metadata of a WebSocket handshake

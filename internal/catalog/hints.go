@@ -29,7 +29,8 @@ type ClientHints struct {
 	Platform string
 
 	// FullVersion is Sec-CH-UA-Full-Version: the full product build, such as
-	// `"152.0.7977.85"`. Edge, Opera, and Opera GX report their own build.
+	// `"152.0.7977.85"`. Edge, Opera, and Opera GX report their own build;
+	// it is empty when only a reduced placeholder version is known.
 	FullVersion string
 
 	// Arch is Sec-CH-UA-Arch: `""` on Android, and empty on desktop
@@ -55,7 +56,8 @@ type ClientHints struct {
 
 	// FullVersionList is Sec-CH-UA-Full-Version-List: the Brands list with
 	// full versions. Brave reports every brand as "<major>.0.0.0". It is
-	// empty for Edge, whose Chromium build has no official source.
+	// empty when either the Chromium build or product build is unknown
+	// (such as Edge, or Opera without a concrete build number).
 	FullVersionList string
 
 	// FormFactors is Sec-CH-UA-Form-Factors: `"Desktop"`, or `"Mobile"` on
@@ -162,7 +164,7 @@ func (e Entry) braveHighEntropyHints() hintSet {
 
 // setVersionHints fills the hints that describe the browser build.
 func (e Entry) setVersionHints(hints *ClientHints, supported hintSet) {
-	if supported.has(hintFullVersion) {
+	if supported.has(hintFullVersion) && completeBuild(e.Version) {
 		hints.FullVersion = sfString(e.Version)
 	}
 

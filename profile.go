@@ -53,8 +53,10 @@ type Profile struct {
 	Header Header
 
 	// HeaderOrder orders fields for top-level page loads and iframes. Names
-	// match fields ignoring case, and fields it does not list follow in
-	// sorted order. An empty non-nil HeaderOrder selects Go's order.
+	// match fields ignoring case. HeaderOrderUnlisted ("*") may appear once
+	// to place unlisted fields (in sorted order) at that position; otherwise
+	// unlisted fields follow every listed field. An empty non-nil HeaderOrder
+	// selects Go's order.
 	HeaderOrder []string
 
 	// SubresourceHeaderOrder orders fields for fetch, XHR, and subresource

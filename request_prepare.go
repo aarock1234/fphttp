@@ -101,6 +101,7 @@ func (t *Transport) addBrowserFields(prepared *Request, snapshot *Profile) {
 	layerProfileHeader(prepared, snapshot.Header, chain)
 	selectHeaderOrder(prepared, snapshot)
 	t.selectHTTP2Priority(prepared)
+	routeChromiumPriority(prepared, snapshot)
 
 	if snapshot.generatesFields() {
 		t.newFieldGenerator(prepared, chain).generate()

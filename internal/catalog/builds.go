@@ -2,9 +2,9 @@ package catalog
 
 import "iter"
 
-// Build is one generated release row of builds_gen.go: the newest published
-// build of one browser major version, or Brave or Safari release line, on
-// one platform, as the official release feeds list it.
+// Build is one cataloged release row from builds_gen.go or builds_opera.go:
+// the newest published build of one browser major version, or Brave or Safari
+// release line, on one platform.
 //
 // Unlike an Entry, a Build need not be supported. Builds also yields
 // releases that no hand-written span or capture covers, such as a major

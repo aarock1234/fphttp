@@ -9,8 +9,8 @@ const (
 	safariDocumentPriority = "u=0, i"
 
 	// safariFetchPriority is the Priority field of fetch(), captured from
-	// Safari 27 on macOS and iPhone only. The Safari 26.0.1 capture holds
-	// only a navigation, so Safari 26.0 carries this value over from 27.
+	// Safari 27 on macOS and iPhone only. Safari 18 and 26 captures hold only
+	// navigations, so Safari 18 and 26 carry this value over from 27.
 	safariFetchPriority = "u=3, i"
 )
 

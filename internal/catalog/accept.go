@@ -46,6 +46,10 @@ const (
 
 	// chromiumJXLMajor enables JPEG XL (kJXLImageFormat) by default.
 	chromiumJXLMajor = 155
+
+	// edgeNoJXLMaxMajor is the newest Edge major confirmed to leave JPEG XL
+	// disabled (Edge 159 Windows capture).
+	edgeNoJXLMaxMajor = 159
 )
 
 // Firefox Accept values, from netwerk/protocol/http/nsHttpHandler.cpp,
@@ -195,10 +199,14 @@ func (e Entry) chromiumFrameAccept() string {
 
 // chromiumJXL reports whether a Chromium-family release advertises JPEG XL
 // (image/jxl) in its frame and image Accept values. Chrome, Brave, Opera,
-// and Opera GX enable kJXLImageFormat by default from 155; Edge leaves it
-// off through 159 (confirmed by an Edge 159 Windows capture).
+// and Opera GX enable kJXLImageFormat by default from 155; Edge is confirmed
+// to leave it off through 159 (Edge 159 Windows capture).
 func (e Entry) chromiumJXL() bool {
-	return e.Browser != Edge && e.chromiumMajor() >= chromiumJXLMajor
+	if e.Browser == Edge && e.Major() <= edgeNoJXLMaxMajor {
+		return false
+	}
+
+	return e.chromiumMajor() >= chromiumJXLMajor
 }
 
 // firefoxAccept returns Firefox's Accept. Destinations without a dedicated
@@ -256,7 +264,7 @@ func (e Entry) firefoxImageAccept() string {
 	}
 }
 
-// safariAccept returns Safari's Accept, the same in Safari 26 and 27.
+// safariAccept returns Safari's Accept, shared across Safari 18, 26, and 27.
 // Subframes load as main resources like the top-level document. Audio and
 // video load through AVFoundation, which was not traced, and keep fphttp
 // v1's */*. A WebSocket handshake, which CFNetwork builds, gets no Accept,

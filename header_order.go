@@ -1,15 +1,22 @@
 package http
 
 import (
+	"cmp"
 	"io"
 	"slices"
 
 	"github.com/aarock1234/fphttp/v2/httptrace"
+	"github.com/aarock1234/fphttp/v2/internal/fingerprint"
 )
 
-// writeSubsetOrdered writes the fields order lists first, in that order,
-// followed by the remaining fields in lexical order. Values keep their order
-// within each field.
+// HeaderOrderUnlisted may appear once in a Profile or Request HeaderOrder to
+// place fields not named in the list (in lexical order) at that position
+// instead of after every listed field.
+const HeaderOrderUnlisted = fingerprint.UnlistedHeaderOrder
+
+// writeSubsetOrdered writes the fields according to order, placing unlisted
+// fields in lexical order at HeaderOrderUnlisted (or at the end when omitted).
+// Values keep their order within each field.
 func (h Header) writeSubsetOrdered(w io.Writer, exclude map[string]bool, order []string, trace *httptrace.ClientTrace) error {
 	return h.writeSubsetOrderedCase(w, exclude, order, trace, nil)
 }
@@ -20,35 +27,10 @@ func (h Header) writeSubsetOrderedCase(w io.Writer, exclude map[string]bool, ord
 	kvs, sorter := h.sortedKeyValues(exclude)
 	defer headerSorterPool.Put(sorter)
 
-	ranks := headerOrderRanks(kvs, order)
+	index := fingerprint.IndexHeaderOrder(order)
 	slices.SortStableFunc(kvs, func(a, b keyValues) int {
-		return ranks[a.key] - ranks[b.key]
+		return cmp.Compare(index.Rank(a.key), index.Rank(b.key))
 	})
 
 	return writeHeaderKeyValuesCase(w, kvs, trace, names)
-}
-
-// headerOrderRanks maps each key in kvs to its position in order, matching
-// names ignoring case. Keys the order does not list rank after every listed
-// key; the first of two entries naming one field wins.
-func headerOrderRanks(kvs []keyValues, order []string) map[string]int {
-	positions := make(map[string]int, len(order))
-	for index, name := range order {
-		key := CanonicalHeaderKey(name)
-		if _, listed := positions[key]; !listed {
-			positions[key] = index + 1
-		}
-	}
-
-	ranks := make(map[string]int, len(kvs))
-	for _, kv := range kvs {
-		rank, listed := positions[CanonicalHeaderKey(kv.key)]
-		if !listed {
-			rank = len(order) + 1
-		}
-
-		ranks[kv.key] = rank
-	}
-
-	return ranks
 }

@@ -19,7 +19,7 @@ import (
 // request shares the snapshot's or the catalog's slice, which is never
 // modified.
 func selectHeaderOrder(request *Request, snapshot *Profile) {
-	if request.HeaderOrder != nil || request.Destination.navigation() {
+	if request.HeaderOrder != nil || request.Destination.navigationFor(snapshot.family()) {
 		return
 	}
 
