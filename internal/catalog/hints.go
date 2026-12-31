@@ -14,11 +14,12 @@ package catalog
 // FullVersionList, Model, PlatformVersion, and WoW64 from 1.69. It never
 // sends FullVersion or FormFactors.
 type ClientHints struct {
-	// Brands is Sec-CH-UA: a GREASE brand, Chromium, and the product brand
-	// with their major versions, in Chromium's seeded order, such as
-	// `"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"`.
-	// The product brand is Google Chrome, Microsoft Edge, Brave, Opera, or
-	// Opera GX.
+	// Brands is Sec-CH-UA: a GREASE brand and Chromium, plus the product
+	// brand for branded browsers, with their major versions in Chromium's
+	// seeded order, such as `"Not_A Brand";v="8", "Chromium";v="120",
+	// "Google Chrome";v="120"`. The product brand is Google Chrome (also
+	// sent by Vivaldi by default), Microsoft Edge, Brave, Opera, or Opera
+	// GX; Dia and Arc omit the product brand.
 	Brands string
 
 	// Mobile is Sec-CH-UA-Mobile: ?1 on Android and ?0 elsewhere.
@@ -29,8 +30,9 @@ type ClientHints struct {
 	Platform string
 
 	// FullVersion is Sec-CH-UA-Full-Version: the full product build, such as
-	// `"152.0.7977.85"`. Edge, Opera, and Opera GX report their own build;
-	// it is empty when only a reduced placeholder version is known.
+	// `"152.0.7977.85"`. Edge, Opera, and Opera GX report their own build,
+	// Vivaldi reports its Chromium build, and it is empty when only a
+	// reduced placeholder version is known.
 	FullVersion string
 
 	// Arch is Sec-CH-UA-Arch: `""` on Android, and empty on desktop
@@ -164,8 +166,13 @@ func (e Entry) braveHighEntropyHints() hintSet {
 
 // setVersionHints fills the hints that describe the browser build.
 func (e Entry) setVersionHints(hints *ClientHints, supported hintSet) {
-	if supported.has(hintFullVersion) && completeBuild(e.Version) {
-		hints.FullVersion = sfString(e.Version)
+	fullVersion := e.Version
+	if e.Browser == Vivaldi {
+		fullVersion = e.Engine
+	}
+
+	if supported.has(hintFullVersion) && completeBuild(fullVersion) {
+		hints.FullVersion = sfString(fullVersion)
 	}
 
 	if supported.has(hintFullVersionList) {

@@ -13,10 +13,10 @@ import (
 type sourceFamily string
 
 const (
-	// familyChromium is Chrome's source. Edge, Opera, and Opera GX publish
-	// none, so they join Chrome's group and are checked against the same
-	// Chromium major except for Chrome Root Store Trust Anchor IDs, which
-	// Edge does not send.
+	// familyChromium is Chrome's source. Edge, Opera, Opera GX, Dia, Arc,
+	// and Vivaldi publish no Chromium source tree here, so they join
+	// Chrome's group and are checked against the same Chromium major except
+	// for Chrome Root Store Trust Anchor IDs, which Edge does not send.
 	familyChromium sourceFamily = "chromium"
 
 	// familyBrave is Chrome's source at the Chromium build Brave pins, with
@@ -37,8 +37,8 @@ type targetKey struct {
 	family  sourceFamily
 	android bool
 
-	// major is the Chromium major for Chrome, Edge, Brave, Opera, and
-	// Opera GX, and the Firefox major otherwise.
+	// major is the Chromium major for Chrome, Edge, Brave, Opera, Opera GX,
+	// Dia, Arc, and Vivaldi, and the Firefox major otherwise.
 	major int
 }
 
@@ -102,10 +102,10 @@ func targetKeyOf(entry catalog.Entry) (targetKey, bool) {
 	}
 
 	switch entry.Browser {
-	case catalog.Chrome, catalog.Edge:
+	case catalog.Chrome, catalog.Edge, catalog.Dia, catalog.Arc:
 		key.family = familyChromium
 
-	case catalog.Opera, catalog.OperaGX:
+	case catalog.Opera, catalog.OperaGX, catalog.Vivaldi:
 		key.family = familyChromium
 		key.major = versionMajor(entry.Engine)
 

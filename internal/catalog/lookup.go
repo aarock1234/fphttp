@@ -10,24 +10,27 @@ import (
 // selects. An empty version selects the newest release.
 //
 // Accepted version forms:
-//   - Chrome, Edge, Opera, and Opera GX: a major ("152" or "142") or a
-//     full build ("152.0.7977.85" or "142.0.0.0").
+//   - Chrome, Edge, Opera, Opera GX, Dia, and Arc: a major ("152" or "142")
+//     or a full build ("152.0.7977.85" or "142.0.0.0").
 //   - Brave: a Brave line ("1.90"), a full Brave build ("1.90.128"), or the
 //     Chromium major of a Brave line ("148").
+//   - Vivaldi: a Vivaldi major ("8"), a Vivaldi line ("8.3"), a full
+//     Vivaldi build ("8.3.4191.69"), or the Chromium major or build of a
+//     Vivaldi line ("156" or "156.0.8078.164").
 //   - Firefox and Firefox ESR: a major ("150") or a full build ("150.0.3").
-//   - Safari: a major ("27") or an exact captured release ("27.0"). Safari
-//     reports its full version, so patch builds such as "26.0.1" are not
-//     accepted.
+//   - Safari: a major ("27"), a supported minor release ("27.0"), or a
+//     security point patch from 18.7 or 26.0 on ("18.7.5", "26.6.2",
+//     "27.0.1").
 //
-// A major or line selects its newest cataloged build. A Brave, Firefox, or
-// Firefox ESR full build selects the same entry as its line, because the
-// catalog describes only the newest build of each line and earlier builds
-// can differ on the wire, as Firefox 128.0 and 128.0.3 do.
+// A major or line selects its newest cataloged build. A Brave, Vivaldi,
+// Firefox, or Firefox ESR full build selects the same entry as its line,
+// because the catalog describes only the newest build of each line and
+// earlier builds can differ on the wire, as Firefox 128.0 and 128.0.3 do.
 //
-// A Chrome, Edge, Opera, or Opera GX full build is reported verbatim
-// instead, because builds within a Chromium major never differ on the wire.
-// A verbatim build that the catalog does not list has an empty Released
-// date.
+// A Chrome, Edge, Opera, Opera GX, Dia, Arc, or Safari point-patch build is
+// reported verbatim instead, because builds within a release line share the
+// same wire. A verbatim build that the catalog does not list has an empty
+// Released date.
 //
 // A version newer than the newest supported release returns the newest entry
 // together with an error wrapping ErrVersionTooNew. Other failures return a
@@ -153,15 +156,19 @@ func entryEngineMajor(entry Entry) int {
 	return parts.major()
 }
 
-// withBuild reports a requested Chrome, Edge, Opera, or Opera GX full build
-// verbatim on the entry of its major. Every other browser keeps the entry's
-// own build. A Chrome build is also its Chromium build; Edge records none,
-// and Opera and Opera GX keep their paired Chromium build.
+// withBuild reports a requested Chrome, Edge, Opera, Opera GX, Dia, Arc, or
+// Safari point-patch build verbatim on the entry of its release line. Every
+// other browser keeps the entry's own build. A Chrome, Dia, or Arc build is
+// also its Chromium build; Edge records none, and Opera and Opera GX keep
+// their paired Chromium build.
 func withBuild(entry Entry, build string) Entry {
 	verbatim := entry.Browser == Chrome ||
 		entry.Browser == Edge ||
 		entry.Browser == Opera ||
-		entry.Browser == OperaGX
+		entry.Browser == OperaGX ||
+		entry.Browser == Dia ||
+		entry.Browser == Arc ||
+		entry.Browser == Safari
 	if !verbatim || build == "" || build == entry.Version {
 		return entry
 	}
@@ -169,7 +176,7 @@ func withBuild(entry Entry, build string) Entry {
 	entry.Version = build
 	entry.Released = ""
 
-	if entry.Browser == Chrome {
+	if entry.Browser == Chrome || entry.Browser == Dia || entry.Browser == Arc {
 		entry.Engine = build
 	}
 

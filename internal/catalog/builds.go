@@ -2,9 +2,9 @@ package catalog
 
 import "iter"
 
-// Build is one cataloged release row from builds_gen.go or builds_opera.go:
-// the newest published build of one browser major version, or Brave or Safari
-// release line, on one platform.
+// Build is one cataloged release row from builds_gen.go or the hand-written
+// release tables: the newest published build of one browser major version,
+// or Brave, Vivaldi, or Safari release line, on one platform.
 //
 // Unlike an Entry, a Build need not be supported. Builds also yields
 // releases that no hand-written span or capture covers, such as a major
@@ -20,9 +20,9 @@ type Build struct {
 	// "1.90.128".
 	Version string
 
-	// Engine is the Chromium build for Chrome, Brave, Opera, and Opera GX
-	// and the Gecko version for Firefox, or empty when the feeds do not
-	// state it.
+	// Engine is the Chromium build for Chrome, Brave, Opera, Opera GX, Dia,
+	// Arc, and Vivaldi and the Gecko version for Firefox, or empty when the
+	// feeds do not state it.
 	Engine string
 
 	// Released is the release date as YYYY-MM-DD, or empty when no feed
@@ -31,18 +31,21 @@ type Build struct {
 }
 
 // allBuilds yields every catalog build row: the generated feed rows from
-// builds_gen.go followed by the hand-cataloged Opera and Opera GX rows.
+// builds_gen.go followed by the hand-cataloged and derived release rows.
 func allBuilds() iter.Seq[build] {
 	return func(yield func(build) bool) {
-		for _, row := range builds {
-			if !yield(row) {
-				return
-			}
-		}
-
-		for _, row := range operaBuilds() {
-			if !yield(row) {
-				return
+		for _, rows := range [][]build{
+			builds,
+			operaBuilds(),
+			diaBuilds(),
+			arcBuilds(),
+			vivaldiBuilds(),
+			safariMaintenanceBuilds(),
+		} {
+			for _, row := range rows {
+				if !yield(row) {
+					return
+				}
 			}
 		}
 	}

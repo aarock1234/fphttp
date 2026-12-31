@@ -199,9 +199,9 @@ var (
 )
 
 // chromeDesktopSpans assigns wires to Chrome majors on Windows, macOS, and
-// Linux. Edge uses the same table for the same major, and Brave, Opera, and
-// Opera GX use it for their Chromium major, except where an override span
-// applies.
+// Linux. Edge uses the same table for the same major, and Brave, Opera,
+// Opera GX, Dia, Arc, and Vivaldi use it for their Chromium major, except
+// where an override span applies.
 //
 // Corrected against Chromium source: 130 still sent Kyber (UseMLKEM was off),
 // and 138 to 141 kept ML-KEM and the new ALPS code point. From 158 the
@@ -421,4 +421,17 @@ func (w *ChromiumWire) clone() *ChromiumWire {
 	copied.TrustAnchorIDs = cloneTrustAnchorIDs(w.TrustAnchorIDs)
 
 	return &copied
+}
+
+// macChromiumWire returns the wire of a macOS-only Chromium browser (Dia,
+// Arc, or Vivaldi) built on a Chromium major. Binary and live captures of
+// Dia 1.63.0 (Chromium 159), Arc 1.178.2 (Chromium 159), and Vivaldi 8.3
+// (Chromium 156) confirm that all three keep the stock Chrome Root Store
+// Trust Anchor IDs and follow chromeDesktopSpans on macOS.
+func macChromiumWire(platform Platform, engineMajor int) (*Wire, bool) {
+	if platform != Mac {
+		return nil, false
+	}
+
+	return wireInSpans(chromeDesktopSpans, engineMajor)
 }

@@ -12,17 +12,23 @@ import (
 // selects the newest release fphttp ships.
 //
 // Accepted version forms:
-//   - Chrome, Edge, Opera, and Opera GX: a major ("152" or "142") or any
-//     full build of it ("152.0.7977.85" or "142.0.0.0"). A major selects
-//     its newest cataloged build; a full build is reported verbatim,
+//   - Chrome, Edge, Opera, Opera GX, Dia, and Arc: a major ("152" or "142")
+//     or any full build of it ("152.0.7977.85" or "142.0.0.0"). A major
+//     selects its newest cataloged build; a full build is reported verbatim,
 //     because builds within a major never differ on the wire.
 //   - Brave: a Brave line ("1.90"), a full Brave build ("1.90.128"), or the
 //     Chromium major of a Brave line ("148"). The profile reports Brave's
 //     own version.
+//   - Vivaldi: a Vivaldi major ("8"), a Vivaldi line ("8.3"), a full
+//     Vivaldi build ("8.3.4191.69"), or the Chromium major or build of a
+//     Vivaldi line ("156" or "156.0.8078.164"). The profile reports
+//     Vivaldi's release line.
 //   - Firefox and Firefox ESR: a major ("150") or a full build ("150.0.3"),
 //     both selecting the newest build of that major.
-//   - Safari: an exact captured release ("27" or "27.0"). Safari releases
-//     are never extrapolated.
+//   - Safari: a major ("27"), a supported minor release ("27.0"), or a
+//     security point patch from 18.7 or 26.0 on ("18.7.5", "26.6.2",
+//     "27.0.1"). Safari releases are never extrapolated past the newest
+//     captured minor.
 //
 // The profile's Header holds the release's User-Agent and default
 // Accept-Language for an English (United States) locale; every other

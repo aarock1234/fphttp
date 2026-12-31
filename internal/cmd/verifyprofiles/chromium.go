@@ -130,7 +130,8 @@ func fetchChromiumSource(ctx context.Context, sources *releasefetch.Fetcher, tag
 }
 
 // verifyChromium derives Chrome's wire for a target's major and compares it
-// with every Chrome, Edge, Opera, and Opera GX release of that major.
+// with every Chrome, Edge, Opera, Opera GX, Dia, Arc, and Vivaldi release of
+// that major.
 func verifyChromium(ctx context.Context, sources *releasefetch.Fetcher, t target) []finding {
 	source, err := fetchChromiumSource(ctx, sources, t.representative.Version)
 	if err != nil {

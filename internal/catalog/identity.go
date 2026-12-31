@@ -202,5 +202,13 @@ func (e Entry) safariIOSVersion() string {
 		return safariFrozenIOSVersion
 	}
 
-	return strings.ReplaceAll(e.Version, ".", "_")
+	// Pre-freeze iOS point patches (such as 18.7.5) still report only
+	// major_minor ("18_7") in the OS clause while Version/ carries the
+	// full release.
+	parts, ok := parseVersionParts(e.Version)
+	if !ok || parts.count < 2 {
+		return strings.ReplaceAll(e.Version, ".", "_")
+	}
+
+	return strconv.Itoa(parts.values[0]) + "_" + strconv.Itoa(parts.values[1])
 }

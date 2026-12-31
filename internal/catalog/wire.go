@@ -111,6 +111,17 @@ func wireForBuild(row build, release line) (*Wire, bool) {
 
 		return operaWire(row.platform, engine.major())
 
+	case Dia, Arc:
+		return macChromiumWire(row.platform, release.major)
+
+	case Vivaldi:
+		engine, ok := parseVersionParts(row.engine)
+		if !ok {
+			return nil, false
+		}
+
+		return macChromiumWire(row.platform, engine.major())
+
 	case Firefox:
 		return firefoxWire(row.platform, release.major)
 

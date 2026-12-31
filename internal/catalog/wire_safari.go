@@ -6,7 +6,7 @@ package catalog
 // ClientHello of safari18Hello and still puts a priority on its HEADERS
 // frames.
 var (
-	// safariMac is Safari 26.0, 27.0, and 27.2 on macOS. Its subresource
+	// safariMac is Safari 26.0 through 27.2 on macOS. Its subresource
 	// order comes from the Safari 27 fetch captures; Safari 26.0.1 was
 	// captured only for a navigation, so Safari 26.0 carries the order over
 	// from 27.
@@ -29,7 +29,7 @@ var (
 		SubresourceOrder:  safariIOSSubresourceOrder,
 	}
 
-	// safariIOS18 is Safari 18.4 through 18.6 on iPhone. Safari 18.0 to
+	// safariIOS18 is Safari 18.4 through 18.7 on iPhone. Safari 18.0 to
 	// 18.3 also sent ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone
 	// by 18.4, so the wire starts at 18.4.
 	//
@@ -54,9 +54,8 @@ type safariRelease struct {
 	wire     *Wire
 }
 
-// safariReleases lists the only Safari releases with a captured wire, each
-// with the evidence it rests on. Safari minor releases are distinct and
-// never inherit a neighbor's wire, and iPadOS has no capture.
+// safariReleases lists the Safari releases with a direct capture or library
+// profile, each with the evidence it rests on.
 var safariReleases = []safariRelease{
 	// Safari 26.0 and 27.0 on macOS rest on the macOS captures the
 	// safariMac comment describes.
@@ -196,11 +195,138 @@ var safariReleases = []safariRelease{
 	},
 }
 
-// safariWire returns the wire of a captured Safari release on platform.
+// safariVerifiedMinorReleases lists Safari minor and maintenance releases
+// whose wire is established by bracketing captures and Apple release notes:
+//   - Safari 26.1 through 26.6 and 27.1 on macOS sit between captured 26.0,
+//     27.0, and 27.2 on safariMac; Apple's release notes introduce only
+//     Zstandard content encoding at 26.3 (handled by AcceptEncoding).
+//   - Safari 18.7 on iPhone is Apple's security-only maintenance branch of
+//     iOS 18.6; Apple introduced post-quantum TLS in iOS 26 (Apple Support
+//     122756) and Zstandard in Safari 26.3, leaving 18.7 on safariIOS18.
+//   - Safari 26.1, 26.2, 26.4, 26.7, and 27.1 on iPhone sit between
+//     captured 26.0, 26.3, 26.5, 26.6, 27.0, and 27.2 on safariIOS, with
+//     Zstandard starting at 26.3. WebKit 299818@main (shipped in
+//     safari-7622.2.11.10-branch for Safari 26.1 and
+//     safari-7623.1.14.10-branch for Safari 26.2) confirms the frozen
+//     CPU iPhone OS 18_7 clause across all of Safari 26.1 and later.
+var safariVerifiedMinorReleases = []safariRelease{
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 1,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 2,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 3,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 4,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 5,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 26,
+			minor: 6,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 27,
+			minor: 1,
+		},
+		wire: safariMac,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 18,
+			minor: 7,
+		},
+		wire: safariIOS18,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 1,
+		},
+		wire: safariIOS,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 2,
+		},
+		wire: safariIOS,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 4,
+		},
+		wire: safariIOS,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 26,
+			minor: 7,
+		},
+		wire: safariIOS,
+	},
+	{
+		platform: IOS,
+		release: line{
+			major: 27,
+			minor: 1,
+		},
+		wire: safariIOS,
+	},
+}
+
+// safariWire returns the wire of a supported Safari release on platform.
 func safariWire(platform Platform, release line) (*Wire, bool) {
 	for _, captured := range safariReleases {
 		if captured.platform == platform && captured.release == release {
 			return captured.wire, true
+		}
+	}
+
+	for _, verified := range safariVerifiedMinorReleases {
+		if verified.platform == platform && verified.release == release {
+			return verified.wire, true
 		}
 	}
 

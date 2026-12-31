@@ -45,6 +45,18 @@ const (
 	// OperaGX is Opera GX.
 	OperaGX Browser = "opera-gx"
 
+	// Dia is The Browser Company's Dia browser, versioned by its Chromium
+	// build.
+	Dia Browser = "dia"
+
+	// Arc is The Browser Company's Arc browser, versioned by its Chromium
+	// build.
+	Arc Browser = "arc"
+
+	// Vivaldi is the Vivaldi browser, versioned by its release line such as
+	// "8.3".
+	Vivaldi Browser = "vivaldi"
+
 	// Firefox is Mozilla Firefox on the stable release track.
 	Firefox Browser = "firefox"
 
@@ -86,7 +98,8 @@ type Family uint8
 
 // Browser engine families.
 const (
-	// FamilyChromium covers Chrome, Edge, Brave, Opera, and Opera GX.
+	// FamilyChromium covers Chrome, Edge, Brave, Opera, Opera GX, Dia, Arc,
+	// and Vivaldi.
 	FamilyChromium Family = iota + 1
 
 	// FamilyFirefox covers Firefox and Firefox ESR.
@@ -119,10 +132,10 @@ type Entry struct {
 	// "1.90.128", or Safari "27.0".
 	Version string
 
-	// Engine is the Chromium build for Chrome, Brave, Opera, and Opera GX
-	// and the Gecko version for Firefox. It is empty for Safari, and for
-	// Edge, whose Chromium build has no official source; Edge's Chromium
-	// major equals its own major.
+	// Engine is the Chromium build for Chrome, Brave, Opera, Opera GX, Dia,
+	// Arc, and Vivaldi and the Gecko version for Firefox. It is empty for
+	// Safari, and for Edge, whose Chromium build has no official source;
+	// Edge's Chromium major equals its own major.
 	Engine string
 
 	// Released is the release date as YYYY-MM-DD. It is empty for a

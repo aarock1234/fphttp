@@ -6,7 +6,8 @@
 [![License: BSD 3 Clause](https://img.shields.io/badge/License-BSD_3--Clause-blue.svg)](LICENSE)
 
 fphttp is Go's `net/http` with real browser fingerprints. Change the import, pick a browser, and your requests look
-like Chrome, Edge, Brave, Opera, Opera GX, Firefox, or Safari, from the TLS handshake to the order of the last header.
+like Chrome, Edge, Brave, Opera, Opera GX, Dia, Arc, Vivaldi, Firefox, or Safari, from the TLS handshake to the order
+of the last header.
 
 It is the most accurate and complete browser TLS client for Go, and it needs nothing beyond the `net/http` API you
 already use.
@@ -188,20 +189,23 @@ nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set; `Pr
 
 ## Supported browsers
 
-| Browser     | Windows                 | macOS                   | Linux                   | Android       | iOS                                              |
-| ----------- | ----------------------- | ----------------------- | ----------------------- | ------------- | ------------------------------------------------ |
-| Chrome      | 108 to 160              | 109 to 160              | 109 to 159              | 110 to 160    |                                                  |
-| Edge        | 119 to 159              | 119 to 159              | 119 to 159              | 140 to 159    |                                                  |
-| Brave       | 1.46 to 1.101           | 1.46 to 1.101           | 1.46 to 1.101           | 1.56 to 1.101 |                                                  |
-| Opera       | 129 to 142              | 129 to 142              |                         |               |                                                  |
-| Opera GX    | 129 to 142              | 129 to 142              |                         |               |                                                  |
-| Firefox     | 108 to 162              | 108 to 162              | 108 to 162              | 126 to 162    |                                                  |
-| Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153 |               |                                                  |
-| Safari      |                         | 26.0, 27.0, 27.2        |                         |               | 18.4 to 18.6, 26.0, 26.3, 26.5, 26.6, 27.0, 27.2 |
+| Browser     | Windows                 | macOS                       | Linux                   | Android       | iOS                                        |
+| ----------- | ----------------------- | --------------------------- | ----------------------- | ------------- | ------------------------------------------ |
+| Chrome      | 108 to 160              | 109 to 160                  | 109 to 159              | 110 to 160    |                                            |
+| Edge        | 119 to 159              | 119 to 159                  | 119 to 159              | 140 to 159    |                                            |
+| Brave       | 1.46 to 1.101           | 1.46 to 1.101               | 1.46 to 1.101           | 1.56 to 1.101 |                                            |
+| Opera       | 129 to 142              | 129 to 142                  |                         |               |                                            |
+| Opera GX    | 129 to 142              | 129 to 142                  |                         |               |                                            |
+| Dia         |                         | 137 to 159                  |                         |               |                                            |
+| Arc         |                         | 109 to 159                  |                         |               |                                            |
+| Vivaldi     |                         | 7.6 to 8.3                  |                         |               |                                            |
+| Firefox     | 108 to 162              | 108 to 162                  | 108 to 162              | 126 to 162    |                                            |
+| Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153     | 102, 115, 128, 140, 153 |               |                                            |
+| Safari      |                         | 26.0 to 26.6, 27.0 to 27.2  |                         |               | 18.4 to 18.7, 26.0 to 26.7, 27.0 to 27.2   |
 
-That is 836 release and platform pairs. A major version selects its newest build.
-Chrome, Edge, Opera, and Opera GX also keep an exact build you ask for; other browsers use their release line, which is
-all their `User-Agent` shows.
+That is 931 release and platform pairs. A major version selects its newest build.
+Chrome, Edge, Opera, Opera GX, Dia, Arc, and Safari point patches also keep an exact build you ask for; other browsers
+use their release line, which is all their `User-Agent` shows.
 
 ## Upgrading from v1
 

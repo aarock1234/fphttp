@@ -20,12 +20,22 @@ const (
 
 	// braveProductMajor is the first component of every Brave release.
 	braveProductMajor = 1
+
+	// vivaldiChromiumMajorFloor separates Chromium major requests (such as
+	// "156") from Vivaldi's own version numbers (such as "8.3").
+	vivaldiChromiumMajorFloor = 100
+
+	// safariPointPatch18Major and safariPointPatch18Minor identify the
+	// earliest Safari 18 minor line where Apple emits a three-part
+	// Version/X.Y.Z alongside a frozen CPU iPhone OS 18_7 clause.
+	safariPointPatch18Major = 18
+	safariPointPatch18Minor = 7
 )
 
 // line identifies a release line: the version prefix whose builds share one
-// wire. Chrome, Edge, Opera, Opera GX, Firefox, and Firefox ESR lines are
-// majors ("152", minor zero); Brave and Safari lines have two components
-// ("1.90", "26.0").
+// wire. Chrome, Edge, Opera, Opera GX, Dia, Arc, Firefox, and Firefox ESR
+// lines are majors ("152", minor zero); Brave, Vivaldi, and Safari lines
+// have two components ("1.90", "8.3", "26.0").
 type line struct {
 	major int
 	minor int
@@ -134,7 +144,7 @@ func releaseLine(browser Browser, version string) (line, bool) {
 	}
 
 	switch browser {
-	case Brave, Safari:
+	case Brave, Vivaldi, Safari:
 		if parts.count < 2 {
 			return line{}, false
 		}
@@ -158,13 +168,15 @@ type versionRequest struct {
 	// for the Safari version "26".
 	anyMinor bool
 
-	// engineMajor is a Chromium major requested for Brave, such as "148".
-	// It is zero when release names a Brave line instead.
+	// engineMajor is a Chromium major requested for Brave or Vivaldi, such
+	// as "148" or "156". It is zero when release names a product line
+	// instead.
 	engineMajor int
 
-	// build is a Chrome, Edge, Opera, or Opera GX full build to report
-	// verbatim. It is empty for every other request, including full builds
-	// of other browsers, which select their line's newest cataloged build.
+	// build is a Chrome, Edge, Opera, Opera GX, Dia, Arc, or Safari point
+	// patch build to report verbatim. It is empty for every other request,
+	// including full builds of Brave, Vivaldi, Firefox, and Firefox ESR,
+	// which select their line's newest cataloged build.
 	build string
 }
 
@@ -177,14 +189,16 @@ func parseVersionRequest(browser Browser, version string) (versionRequest, bool)
 	}
 
 	switch browser {
-	case Chrome, Edge, Opera, OperaGX:
+	case Chrome, Edge, Opera, OperaGX, Dia, Arc:
 		return chromiumVersionRequest(parts, version)
 	case Brave:
 		return braveVersionRequest(parts)
+	case Vivaldi:
+		return vivaldiVersionRequest(parts)
 	case Firefox, FirefoxESR:
 		return firefoxVersionRequest(parts)
 	case Safari:
-		return safariVersionRequest(parts)
+		return safariVersionRequest(parts, version)
 	default:
 		return versionRequest{}, false
 	}
@@ -236,6 +250,43 @@ func braveVersionRequest(parts versionParts) (versionRequest, bool) {
 	}
 }
 
+// vivaldiVersionRequest accepts a Vivaldi major ("8"), a Vivaldi line
+// ("8.3"), a full Vivaldi build ("8.3.4191.69"), or the Chromium major or
+// build a Vivaldi line is built on ("156", "156.0.8078.164").
+func vivaldiVersionRequest(parts versionParts) (versionRequest, bool) {
+	if parts.major() >= vivaldiChromiumMajorFloor {
+		switch parts.count {
+		case 1, 4:
+			return versionRequest{
+				engineMajor: parts.major(),
+			}, true
+		default:
+			return versionRequest{}, false
+		}
+	}
+
+	switch parts.count {
+	case 1:
+		return versionRequest{
+			release: line{
+				major: parts.major(),
+			},
+			anyMinor: true,
+		}, true
+
+	case 2, 4:
+		return versionRequest{
+			release: line{
+				major: parts.values[0],
+				minor: parts.values[1],
+			},
+		}, true
+
+	default:
+		return versionRequest{}, false
+	}
+}
+
 // firefoxVersionRequest accepts a major ("150") or any build of up to three
 // parts ("150.0", "150.0.3", "128.14.0"). A build selects its major, so
 // "128.0" resolves like "128".
@@ -252,11 +303,14 @@ func firefoxVersionRequest(parts versionParts) (versionRequest, bool) {
 }
 
 // safariVersionRequest accepts a major ("27"), which selects the newest
-// captured release of that major, or an exact release ("27.0"). Minor
-// releases are distinct wires and never match each other. Patch builds
-// ("26.0.1") are rejected, because Safari reports its full version in the
-// User-Agent and only the captured releases are known.
-func safariVersionRequest(parts versionParts) (versionRequest, bool) {
+// supported release of that major, a minor line ("27.0"), or a security
+// point patch on a line where Safari emits three-part Version/X.Y.Z
+// ("18.7.5", "26.6.2", "27.0.1"). Earlier iOS 18.4 to 18.6 point updates
+// kept a two-part Version/18.x and varied the OS clause instead, so
+// three-part versions are rejected on those lines. A zero patch component
+// ("26.0.0") is also rejected because Apple does not version Safari that
+// way.
+func safariVersionRequest(parts versionParts, version string) (versionRequest, bool) {
 	switch parts.count {
 	case 1:
 		return versionRequest{
@@ -272,9 +326,30 @@ func safariVersionRequest(parts versionParts) (versionRequest, bool) {
 			},
 		}, true
 
+	case 3:
+		release := line{
+			major: parts.values[0],
+			minor: parts.values[1],
+		}
+		if parts.values[2] == 0 || !safariAllowsPointPatch(release) {
+			return versionRequest{}, false
+		}
+
+		return versionRequest{
+			release: release,
+			build:   version,
+		}, true
+
 	default:
 		return versionRequest{}, false
 	}
+}
+
+// safariAllowsPointPatch reports whether release emits a three-part
+// Version/X.Y.Z alongside a frozen OS version in its User-Agent.
+func safariAllowsPointPatch(release line) bool {
+	return release.major >= safariFrozenIOSMajor ||
+		(release.major == safariPointPatch18Major && release.minor >= safariPointPatch18Minor)
 }
 
 // versionAtLeast reports whether a dotted version is at least minimum. A
