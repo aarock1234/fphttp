@@ -174,6 +174,7 @@ type ClientConn struct {
 	maxConcurrentStreams        uint32
 	peerMaxHeaderListSize       uint64
 	peerMaxHeaderTableSize      uint32
+	maxEncoderHeaderTableSize   uint32 // fphttp: HPACK encoder dynamic table limit
 	initialStreamRecvWindowSize int32
 	readIdleTimeout             time.Duration
 	pingTimeout                 time.Duration
@@ -661,8 +662,15 @@ func (t *Transport) newClientConn(c net.Conn, singleUse bool, internalStateHook 
 		}
 	}
 
+	maxEncoderHeaderTableSize := uint32(conf.MaxEncoderHeaderTableSize)
+	if fp := cc.fingerprint; fp != nil &&
+		t.t1.HTTP2Config().MaxEncoderHeaderTableSize <= 0 &&
+		fp.HPACK.MaxEncoderTableSize != 0 {
+		maxEncoderHeaderTableSize = fp.HPACK.MaxEncoderTableSize
+	}
+	cc.maxEncoderHeaderTableSize = maxEncoderHeaderTableSize
 	cc.henc = hpack.NewEncoder(&cc.hbuf)
-	cc.henc.SetMaxDynamicTableSizeLimit(uint32(conf.MaxEncoderHeaderTableSize))
+	cc.henc.SetMaxDynamicTableSizeLimit(maxEncoderHeaderTableSize)
 	cc.peerMaxHeaderTableSize = initialHeaderTableSize
 
 	if cs, ok := c.(connectionStater); ok {
@@ -2053,7 +2061,23 @@ func (cc *ClientConn) writeHeader(name, value string) {
 	if VerboseLogs {
 		log.Printf("http2: Transport encoding header %q = %q", name, value)
 	}
-	cc.henc.WriteField(hpack.HeaderField{Name: name, Value: value})
+	cc.henc.WriteField(hpack.HeaderField{
+		Name:      name,
+		Value:     value,
+		Sensitive: cc.sensitiveHeader(name, value),
+	})
+}
+
+// sensitiveHeader reports whether name and value should use HPACK's
+// never-indexed representation (RFC 7541, Sections 6.2.3 and 7.1.3).
+// Firefox (Http2Compression.cpp) and Safari never index authorization or
+// cookies shorter than 20 bytes; Chromium indexes regular headers normally.
+func (cc *ClientConn) sensitiveHeader(name, value string) bool {
+	if cc.fingerprint == nil || !cc.fingerprint.HPACK.NeverIndexSensitive {
+		return false
+	}
+
+	return name == "authorization" || (name == "cookie" && len(value) < 20)
 }
 
 type resAndError struct {
@@ -2966,8 +2990,8 @@ func (rl *clientConnReadLoop) processSettingsNoWrite(f *SettingsFrame) error {
 			}
 			cc.cond.Broadcast()
 		case SettingHeaderTableSize:
-			cc.henc.SetMaxDynamicTableSize(s.Val)
-			cc.peerMaxHeaderTableSize = s.Val
+			skipNoOp := cc.fingerprint != nil && cc.fingerprint.HPACK.SkipNoOpTableSizeUpdate
+			cc.setPeerHeaderTableSize(s.Val, skipNoOp)
 		case SettingEnableConnectProtocol:
 			// If the peer wants to send us SETTINGS_ENABLE_CONNECT_PROTOCOL,
 			// we require that it do so in the first SETTINGS frame.

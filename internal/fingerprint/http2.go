@@ -110,6 +110,29 @@ type HTTP2 struct {
 	HeaderPriority Priority
 }
 
+// HPACK configures the HTTP/2 HPACK encoder behaviors that differ across
+// browser engines. The zero value keeps Go's defaults.
+type HPACK struct {
+	// NeverIndexSensitive encodes authorization and cookie fields shorter
+	// than 20 bytes with HPACK's never-indexed representation (RFC 7541,
+	// Sections 6.2.3 and 7.1.3), as Firefox and Safari do. Chromium indexes
+	// regular headers normally.
+	NeverIndexSensitive bool
+
+	// MaxEncoderTableSize caps the dynamic table size the encoder accepts
+	// from peer SETTINGS_HEADER_TABLE_SIZE when the caller did not set
+	// Transport.HTTP2.MaxEncoderHeaderTableSize. Zero keeps Go's default
+	// (4096), matching Safari; Chromium and Firefox (desktop and Android)
+	// leave the encoder uncapped (math.MaxUint32).
+	MaxEncoderTableSize uint32
+
+	// SkipNoOpTableSizeUpdate skips scheduling an RFC 7541 Section 4.2
+	// dynamic table size update when a peer SETTINGS_HEADER_TABLE_SIZE
+	// leaves the clamped table size unchanged, as Chromium and Safari do.
+	// Firefox always emits a table size update on peer settings changes.
+	SkipNoOpTableSizeUpdate bool
+}
+
 // Config is the profile configuration the HTTP/2 transport reads. The
 // transport shares one Config between all of its connections, so a Config
 // must not be modified once a transport uses it.
@@ -130,6 +153,9 @@ type Config struct {
 	// stream of the closest equal or higher priority, or on stream 0 when
 	// no such stream is open. Priorities compare by weight.
 	ChromiumDependencies bool
+
+	// HPACK configures engine-specific HPACK encoder behavior.
+	HPACK HPACK
 }
 
 // SettingValue returns the first setting with the given ID.

@@ -130,8 +130,9 @@ func (cc *ClientConn) applyPeerApplicationSetting(setting Setting) error {
 		cc.flow.changeInitialWindowSize(int64(setting.Val))
 
 	case SettingHeaderTableSize:
-		cc.henc.SetMaxDynamicTableSize(setting.Val)
-		cc.peerMaxHeaderTableSize = setting.Val
+		// ALPS is a Chromium extension, so skip no-op updates even on a custom
+		// TLS-only profile without a catalog family.
+		cc.setPeerHeaderTableSize(setting.Val, true)
 
 	case SettingEnableConnectProtocol:
 		if err := setting.Valid(); err != nil {
@@ -147,4 +148,19 @@ func (cc *ClientConn) applyPeerApplicationSetting(setting Setting) error {
 	}
 
 	return nil
+}
+
+// setPeerHeaderTableSize applies a peer SETTINGS_HEADER_TABLE_SIZE value to
+// cc's HPACK encoder. When skipNoOp is true (Chromium and Safari), no
+// RFC 7541 Section 4.2 table size update is scheduled if the clamped table
+// size is unchanged (Chromium HpackEncoder::ApplyHeaderTableSizeSetting).
+// The caller holds cc.wmu and cc.mu.
+func (cc *ClientConn) setPeerHeaderTableSize(size uint32, skipNoOp bool) {
+	cc.peerMaxHeaderTableSize = size
+	target := min(size, cc.maxEncoderHeaderTableSize)
+	if skipNoOp && target == cc.henc.MaxDynamicTableSize() {
+		return
+	}
+
+	cc.henc.SetMaxDynamicTableSize(target)
 }

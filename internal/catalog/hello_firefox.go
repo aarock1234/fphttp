@@ -27,9 +27,7 @@ func firefoxHello(features *FirefoxWire) (*utls.ClientHelloSpec, error) {
 			extension.Curves = firefoxCurves(features, extension.Curves)
 
 		case *utls.KeyShareExtension:
-			if features.MLKEM {
-				extension.KeyShares = append([]utls.KeyShare{{Group: utls.X25519MLKEM768}}, extension.KeyShares...)
-			}
+			extension.KeyShares = firefoxKeyShares(features, extension.KeyShares)
 
 		case *utls.FakeDelegatedCredentialsExtension:
 			extensions = append(extensions, extension)
@@ -50,6 +48,13 @@ func firefoxHello(features *FirefoxWire) (*utls.ClientHelloSpec, error) {
 
 			if !features.ECH {
 				continue
+			}
+
+			if features.ECHRFC9849Padding {
+				// RFC 9849 Section 6.1.3 pads EncodedClientHelloInner to a
+				// multiple of 32 bytes (224), giving a 240-byte payload with
+				// the 16-byte AEAD tag.
+				extension.CandidatePayloadLens = []uint16{224}
 			}
 		}
 
@@ -86,4 +91,43 @@ func firefoxCurves(features *FirefoxWire, preset []utls.CurveID) []utls.CurveID 
 	}
 
 	return curves
+}
+
+// firefoxKeyShares returns the preset's key shares with X25519MLKEM768
+// prepended when features enable ML-KEM. When ReuseHybridKeyShare is set,
+// the standalone X25519 share reuses the X25519 component of X25519MLKEM768
+// while any remaining classical shares (such as P-256) stay intact.
+func firefoxKeyShares(features *FirefoxWire, preset []utls.KeyShare) []utls.KeyShare {
+	if !features.MLKEM {
+		return preset
+	}
+
+	if !features.ReuseHybridKeyShare {
+		return append([]utls.KeyShare{
+			{
+				Group: utls.X25519MLKEM768,
+			},
+		}, preset...)
+	}
+
+	reused := utls.ReuseHybridAndClassicalKeyShares(
+		utls.KeyShare{
+			Group: utls.X25519MLKEM768,
+		},
+		utls.KeyShare{
+			Group: utls.X25519,
+		},
+	)
+
+	shares := make([]utls.KeyShare, 0, len(preset)+1)
+	shares = append(shares, reused...)
+	for _, share := range preset {
+		if share.Group == utls.X25519 {
+			continue
+		}
+
+		shares = append(shares, share)
+	}
+
+	return shares
 }

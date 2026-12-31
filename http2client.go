@@ -10,9 +10,11 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"math"
 	"net"
 	"time"
 
+	"github.com/aarock1234/fphttp/v2/internal/catalog"
 	"github.com/aarock1234/fphttp/v2/internal/fingerprint"
 	"github.com/aarock1234/fphttp/v2/internal/http2"
 )
@@ -334,5 +336,33 @@ func (t transportConfig) Fingerprint() *fingerprint.Config {
 		PseudoHeaderOrder:    snapshot.PseudoHeaderOrder,
 		H2:                   snapshot.HTTP2,
 		ChromiumDependencies: t.t.usesChromiumDependencies(),
+		HPACK:                profileHPACK(snapshot.family()),
+	}
+}
+
+// profileHPACK returns the HPACK encoder policy of a catalog browser family.
+// Custom profiles without a catalog family keep the zero value (Go defaults).
+func profileHPACK(family catalog.Family) fingerprint.HPACK {
+	switch family {
+	case catalog.FamilyChromium:
+		return fingerprint.HPACK{
+			MaxEncoderTableSize:     math.MaxUint32,
+			SkipNoOpTableSizeUpdate: true,
+		}
+
+	case catalog.FamilyFirefox:
+		return fingerprint.HPACK{
+			NeverIndexSensitive: true,
+			MaxEncoderTableSize: math.MaxUint32,
+		}
+
+	case catalog.FamilySafari:
+		return fingerprint.HPACK{
+			NeverIndexSensitive:     true,
+			SkipNoOpTableSizeUpdate: true,
+		}
+
+	default:
+		return fingerprint.HPACK{}
 	}
 }

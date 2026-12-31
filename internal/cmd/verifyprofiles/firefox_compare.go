@@ -44,7 +44,9 @@ func compareFirefox(wire *catalog.Wire, source firefoxFeatures) []difference {
 	var diffs []difference
 
 	diffs = differ(diffs, "ech grease", features.ECH, source.ech)
+	diffs = differ(diffs, "ech rfc 9849 padding", features.ECHRFC9849Padding, source.echRFC9849Padding)
 	diffs = differ(diffs, "post-quantum key share", catalogPostQuantum, source.postQuantum)
+	diffs = differ(diffs, "reuse hybrid key share", features.ReuseHybridKeyShare, source.reuseHybridKeyShare)
 	diffs = differ(diffs, "signed certificate timestamps", features.SCT, source.sct)
 	diffs = differ(diffs, "ffdhe groups", features.FFDHE, source.ffdhe)
 	diffs = differ(diffs, "ml-dsa signature algorithms", false, source.mldsa)

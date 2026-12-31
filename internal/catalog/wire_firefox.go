@@ -21,8 +21,18 @@ type FirefoxWire struct {
 	// ECH keeps the GREASE Encrypted Client Hello extension.
 	ECH bool
 
+	// ECHRFC9849Padding pads the GREASE ECH payload to 240 bytes (224 + 16),
+	// matching RFC 9849 Section 6.1.3 as shipped in Firefox 155+. Earlier ECH
+	// releases padded to 239 bytes (223 + 16). It applies only when ECH is set.
+	ECHRFC9849Padding bool
+
 	// MLKEM prepends X25519MLKEM768 to the supported groups and key shares.
 	MLKEM bool
+
+	// ReuseHybridKeyShare reuses the X25519 key share inside X25519MLKEM768
+	// for the standalone X25519 key share, as NSS has done since Firefox 146
+	// (tls13_FindHybridKeyPair). It applies only when MLKEM is set.
+	ReuseHybridKeyShare bool
 
 	// SCT adds the signed certificate timestamp extension after delegated
 	// credentials.
@@ -138,36 +148,65 @@ var (
 		CertCompression: firefoxCertCompression,
 	})
 
+	// firefox146 reuses the X25519 share inside X25519MLKEM768 for the
+	// standalone X25519 key share.
+	firefox146 = newFirefoxWire(&FirefoxWire{
+		Name:                "firefox-146",
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		FFDHE:               true,
+		CertCompression:     firefoxCertCompression,
+	})
+
 	// firefox150 drops ECDHE-ECDSA-AES128-SHA. Firefox ESR 153 shares it.
 	firefox150 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-150",
-		ECH:             true,
-		MLKEM:           true,
-		SCT:             true,
-		FFDHE:           true,
-		DisabledCiphers: firefoxDisabledCiphers150,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-150",
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers150,
+		CertCompression:     firefoxCertCompression,
 	})
 
 	// firefox154 also drops ECDHE-ECDSA-AES256-SHA.
 	firefox154 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-154",
-		ECH:             true,
-		MLKEM:           true,
-		SCT:             true,
-		FFDHE:           true,
-		DisabledCiphers: firefoxDisabledCiphers154,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-154",
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
+	})
+
+	// firefox155 switches GREASE ECH padding to RFC 9849 Section 6.1.3 (240 bytes).
+	firefox155 = newFirefoxWire(&FirefoxWire{
+		Name:                "firefox-155",
+		ECH:                 true,
+		ECHRFC9849Padding:   true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
 	})
 
 	// firefox156 drops the FFDHE groups.
 	firefox156 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-156",
-		ECH:             true,
-		MLKEM:           true,
-		SCT:             true,
-		DisabledCiphers: firefoxDisabledCiphers154,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-156",
+		ECH:                 true,
+		ECHRFC9849Padding:   true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
 	})
 
 	// firefoxESR128 is Firefox ESR 128.14, which differs from stable
@@ -231,49 +270,68 @@ var (
 		CertCompression: firefoxCertCompression,
 	})
 
+	// firefoxAndroid146 reuses the X25519 share inside X25519MLKEM768 for
+	// the standalone X25519 key share.
+	firefoxAndroid146 = newFirefoxWire(&FirefoxWire{
+		Name:                "firefox-android-146",
+		Android:             true,
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		FFDHE:               true,
+		CertCompression:     firefoxCertCompression,
+	})
+
 	// firefoxAndroid150 drops ECDHE-ECDSA-AES128-SHA.
 	firefoxAndroid150 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-android-150",
-		Android:         true,
-		ECH:             true,
-		MLKEM:           true,
-		FFDHE:           true,
-		DisabledCiphers: firefoxDisabledCiphers150,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-android-150",
+		Android:             true,
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers150,
+		CertCompression:     firefoxCertCompression,
 	})
 
 	// firefoxAndroid154 also drops ECDHE-ECDSA-AES256-SHA.
 	firefoxAndroid154 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-android-154",
-		Android:         true,
-		ECH:             true,
-		MLKEM:           true,
-		FFDHE:           true,
-		DisabledCiphers: firefoxDisabledCiphers154,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-android-154",
+		Android:             true,
+		ECH:                 true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
 	})
 
-	// firefoxAndroid155 adds the SCT extension.
+	// firefoxAndroid155 adds the SCT extension and switches GREASE ECH
+	// padding to RFC 9849 Section 6.1.3 (240 bytes).
 	firefoxAndroid155 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-android-155",
-		Android:         true,
-		ECH:             true,
-		MLKEM:           true,
-		SCT:             true,
-		FFDHE:           true,
-		DisabledCiphers: firefoxDisabledCiphers154,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-android-155",
+		Android:             true,
+		ECH:                 true,
+		ECHRFC9849Padding:   true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		FFDHE:               true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
 	})
 
 	// firefoxAndroid156 drops the FFDHE groups.
 	firefoxAndroid156 = newFirefoxWire(&FirefoxWire{
-		Name:            "firefox-android-156",
-		Android:         true,
-		ECH:             true,
-		MLKEM:           true,
-		SCT:             true,
-		DisabledCiphers: firefoxDisabledCiphers154,
-		CertCompression: firefoxCertCompression,
+		Name:                "firefox-android-156",
+		Android:             true,
+		ECH:                 true,
+		ECHRFC9849Padding:   true,
+		MLKEM:               true,
+		ReuseHybridKeyShare: true,
+		SCT:                 true,
+		DisabledCiphers:     firefoxDisabledCiphers154,
+		CertCompression:     firefoxCertCompression,
 	})
 )
 
@@ -302,8 +360,13 @@ var firefoxDesktopSpans = []span{
 	},
 	{
 		first: 135,
-		last:  149,
+		last:  145,
 		wire:  firefox135,
+	},
+	{
+		first: 146,
+		last:  149,
+		wire:  firefox146,
 	},
 	{
 		first: 150,
@@ -312,8 +375,13 @@ var firefoxDesktopSpans = []span{
 	},
 	{
 		first: 154,
-		last:  155,
+		last:  154,
 		wire:  firefox154,
+	},
+	{
+		first: 155,
+		last:  155,
+		wire:  firefox155,
 	},
 	{
 		first: 156,
@@ -342,8 +410,13 @@ var firefoxAndroidSpans = []span{
 	},
 	{
 		first: 145,
-		last:  149,
+		last:  145,
 		wire:  firefoxAndroid145,
+	},
+	{
+		first: 146,
+		last:  149,
+		wire:  firefoxAndroid146,
 	},
 	{
 		first: 150,

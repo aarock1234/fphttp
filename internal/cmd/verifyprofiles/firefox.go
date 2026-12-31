@@ -21,6 +21,8 @@ const (
 	firefoxComponentPath  = "security/manager/ssl/nsNSSComponent.cpp"
 	firefoxSignaturesPath = "security/manager/ssl/EnabledSignatureSchemes.h"
 	firefoxSessionPath    = "netwerk/protocol/http/Http2Session.cpp"
+	firefoxTLS13ConPath   = "security/nss/lib/ssl/tls13con.c"
+	firefoxTLS13ECHPath   = "security/nss/lib/ssl/tls13ech.c"
 	geckoViewPrefsPath    = "mobile/android/app/geckoview-prefs.js"
 )
 
@@ -33,6 +35,8 @@ var firefoxSourcePaths = []string{
 	firefoxPrefsPath,
 	firefoxSocketPath,
 	firefoxSessionPath,
+	firefoxTLS13ConPath,
+	firefoxTLS13ECHPath,
 }
 
 // firefoxCipherPreferences maps the cipher suite preferences Firefox has
@@ -86,7 +90,9 @@ const (
 // as derived from its preference defaults and source.
 type firefoxFeatures struct {
 	ech                 bool
+	echRFC9849Padding   bool
 	postQuantum         postQuantum
+	reuseHybridKeyShare bool
 	sct                 bool
 	ffdhe               bool
 	mldsa               bool
@@ -190,10 +196,14 @@ func deriveFirefox(files sourceFiles, android bool) (firefoxFeatures, error) {
 	}
 
 	socket := files[firefoxSocketPath]
+	ech := prefs.number("security.tls.ech.grease_probability", 0) > 0
+	pq := derivePostQuantum(prefs, socket)
 
 	features := firefoxFeatures{
-		ech:                 prefs.number("security.tls.ech.grease_probability", 0) > 0,
-		postQuantum:         derivePostQuantum(prefs, socket),
+		ech:                 ech,
+		echRFC9849Padding:   ech && deriveECHRFC9849Padding(files[firefoxTLS13ECHPath]),
+		postQuantum:         pq,
+		reuseHybridKeyShare: pq == postQuantumMLKEM && deriveReuseHybridKeyShare(files[firefoxTLS13ConPath]),
 		sct:                 prefs.number("security.pki.certificate_transparency.mode", 0) != 0,
 		ffdhe:               deriveFFDHE(prefs, socket),
 		mldsa:               prefs.boolean("security.tls.enable_mldsa", false),
@@ -233,6 +243,19 @@ func derivePostQuantum(prefs *preferenceReader, socket string) postQuantum {
 	}
 
 	return postQuantumKyber
+}
+
+// deriveReuseHybridKeyShare reports whether NSS reuses the X25519 share
+// inside X25519MLKEM768 for the standalone X25519 key share (Firefox 146+).
+func deriveReuseHybridKeyShare(tls13con string) bool {
+	return strings.Contains(tls13con, "tls13_FindHybridKeyPair")
+}
+
+// deriveECHRFC9849Padding reports whether NSS pads EncodedClientHelloInner
+// per RFC 9849 Section 6.1.3 (Firefox 155+, producing a 240-byte GREASE
+// payload rather than 239).
+func deriveECHRFC9849Padding(tls13ech string) bool {
+	return strings.Contains(tls13ech, "namePaddingLen - 1)")
 }
 
 // deriveFFDHE reports whether the FFDHE groups are offered. Firefox always
