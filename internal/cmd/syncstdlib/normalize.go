@@ -120,7 +120,7 @@ func normalizedImports(declaration *ast.GenDecl) string {
 		switch {
 		case path == "net/http" || strings.HasPrefix(path, "net/http/"):
 			path = modulePath + strings.TrimPrefix(path, "net/http")
-		case path == "internal/godebug", path == "internal/profile", path == "internal/nettrace", path == "internal/goexperiment":
+		case path == "internal/godebug", path == "internal/mediatype", path == "internal/profile", path == "internal/nettrace", path == "internal/goexperiment":
 			path = modulePath + "/" + path
 		}
 

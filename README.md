@@ -23,7 +23,7 @@ already use.
 go get github.com/aarock1234/fphttp/v2@latest
 ```
 
-Requires Go 1.27.2 or newer.
+Requires Go 1.27.5 or newer.
 
 ## Quick start
 

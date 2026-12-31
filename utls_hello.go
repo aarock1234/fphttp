@@ -9,24 +9,14 @@ import (
 )
 
 // applyProfileHello builds a fresh ClientHello with newHello and applies it
-// to conn. It returns the private keys of the classical key shares that
-// uTLS does not keep.
-func applyProfileHello(conn *utls.UConn, newHello func() (*utls.ClientHelloSpec, error)) (secondaryKeyShares, error) {
+// to conn.
+func applyProfileHello(conn *utls.UConn, newHello func() (*utls.ClientHelloSpec, error)) error {
 	spec, err := newProfileHello(newHello)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
-	keys, err := generateSecondaryKeyShares(spec)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := conn.ApplyPreset(spec); err != nil {
-		return nil, err
-	}
-
-	return keys, nil
+	return conn.ApplyPreset(spec)
 }
 
 // newProfileHello calls newHello and checks that the spec it returns can be

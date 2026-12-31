@@ -13,7 +13,6 @@ import (
 	"io"
 	"log"
 	"maps"
-	"mime"
 	"net"
 	"net/textproto"
 	"net/url"
@@ -27,6 +26,7 @@ import (
 	"github.com/aarock1234/fphttp/v2/httptrace"
 	"github.com/aarock1234/fphttp/v2/internal/ascii"
 	"github.com/aarock1234/fphttp/v2/internal/godebug"
+	"github.com/aarock1234/fphttp/v2/internal/mediatype"
 )
 
 // A ProxyRequest contains a request to be rewritten by a [ReverseProxy].
@@ -722,7 +722,7 @@ func (p *ReverseProxy) flushInterval(res *http.Response) time.Duration {
 
 	// For Server-Sent Events responses, flush immediately.
 	// The MIME type is defined in https://www.w3.org/TR/eventsource/#text-event-stream
-	if baseCT, _, _ := mime.ParseMediaType(resCT); baseCT == "text/event-stream" {
+	if baseCT, _, _ := mediatype.Parse(resCT); baseCT == "text/event-stream" {
 		return -1 // negative means immediately
 	}
 

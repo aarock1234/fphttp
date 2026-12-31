@@ -72,13 +72,13 @@ func (r *upstream) resolve(ctx context.Context, ref string) (string, error) {
 }
 
 func (r *upstream) files(ctx context.Context, revision string) (map[string]string, error) {
-	output, err := r.git(ctx, "ls-tree", "-r", "--name-only", revision, "src/net/http", "src/internal/profile")
+	output, err := r.git(ctx, "ls-tree", "-r", "--name-only", revision, "src/net/http", "src/internal/profile", "src/internal/mediatype")
 	if err != nil {
 		return nil, err
 	}
 
 	files := make(map[string]string)
-	for _, source := range strings.Fields(string(output)) {
+	for source := range strings.FieldsSeq(string(output)) {
 		if !strings.HasSuffix(source, ".go") || strings.HasSuffix(source, "_test.go") || strings.Contains(source, "/testdata/") {
 			continue
 		}
@@ -88,7 +88,7 @@ func (r *upstream) files(ctx context.Context, revision string) (map[string]strin
 			continue
 		}
 		local := strings.TrimPrefix(source, "src/net/http/")
-		if strings.HasPrefix(source, "src/internal/profile/") {
+		if strings.HasPrefix(source, "src/internal/profile/") || strings.HasPrefix(source, "src/internal/mediatype/") {
 			local = strings.TrimPrefix(source, "src/")
 		}
 		files[local] = source

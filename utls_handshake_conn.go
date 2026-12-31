@@ -20,7 +20,6 @@ const (
 	handshakeTypeServerHello = 2
 
 	extensionSupportedVersions = 43
-	extensionKeyShare          = 51
 
 	// maxServerHelloLen bounds the handshake bytes handshakeConn buffers
 	// while it waits for a ServerHello. A real ServerHello is far smaller.
@@ -41,27 +40,19 @@ var helloRetryRequestRandom = []byte{
 // changes what the client sends, and it stops looking once the server's
 // records are encrypted.
 //
-// It does two things browsers do and uTLS does not:
-//
-//   - It accepts any minor version in a plaintext record header. RFC 8446,
-//     Section 5.1 says legacy_record_version MUST be ignored, and some
-//     servers send 0x0301 on the ServerHello that follows a
-//     HelloRetryRequest. BoringSSL and NSS check only the major version of
-//     plaintext records, but uTLS requires 0x0303 and fails the handshake,
-//     so handshakeConn rewrites the minor version to 3 before uTLS reads
-//     it. Plaintext record headers are neither authenticated nor part of
-//     the handshake transcript. Encrypted records are left alone, so their
-//     version is still checked exactly.
-//   - It reports the key share group of the ServerHello to onServerHello
-//     before uTLS reads the end of the message (see secondaryKeyShares).
+// It accepts any minor version in a plaintext record header, as browsers do
+// and uTLS does not. RFC 8446, Section 5.1 says legacy_record_version MUST
+// be ignored, and some servers send 0x0301 on the ServerHello that follows a
+// HelloRetryRequest. BoringSSL and NSS check only the major version of
+// plaintext records, but uTLS requires 0x0303 and fails the handshake, so
+// handshakeConn rewrites the minor version to 3 before uTLS reads it.
+// Plaintext record headers are neither authenticated nor part of the
+// handshake transcript. Encrypted records are left alone, so their version
+// is still checked exactly.
 //
 // A handshakeConn is read by one goroutine at a time.
 type handshakeConn struct {
 	net.Conn
-
-	// onServerHello, when set, receives the key share group of the final
-	// ServerHello, which is not a HelloRetryRequest.
-	onServerHello func(group utls.CurveID)
 
 	// header holds the current record header, of which headerLen bytes have
 	// arrived, and bodyLeft counts the record body bytes still to come.
@@ -203,10 +194,6 @@ func (c *handshakeConn) readMessage(message []byte) {
 	c.helloDone = true
 	c.tls13 = hello.version == utls.VersionTLS13
 	c.stopCollecting()
-
-	if c.onServerHello != nil && hello.group != 0 {
-		c.onServerHello(hello.group)
-	}
 }
 
 // stopCollecting stops buffering handshake messages.
@@ -235,9 +222,6 @@ type serverHello struct {
 	// version is the negotiated version: supported_versions when present,
 	// otherwise legacy_version.
 	version uint16
-
-	// group is the key share group, or zero without a key share.
-	group utls.CurveID
 }
 
 // parseServerHello parses the body of a ServerHello message.
@@ -288,24 +272,11 @@ func parseServerHello(body []byte) (serverHello, bool) {
 	return hello, true
 }
 
-// readExtension reads the supported_versions and key_share extensions and
-// skips the others.
+// readExtension reads the supported_versions extension and skips the others.
 func (h *serverHello) readExtension(extension uint16, data cryptobyte.String) bool {
-	switch extension {
-	case extensionSupportedVersions:
+	if extension == extensionSupportedVersions {
 		return data.ReadUint16(&h.version)
-
-	case extensionKeyShare:
-		var group uint16
-		if !data.ReadUint16(&group) {
-			return false
-		}
-
-		h.group = utls.CurveID(group)
-
-		return true
-
-	default:
-		return true
 	}
+
+	return true
 }

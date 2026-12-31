@@ -50,23 +50,17 @@ func (c *utlsConn) ConnectionState() tls.ConnectionState {
 // ServerName set.
 //
 // uTLS reads through a handshakeConn, which accepts the server's plaintext
-// records as browsers do and hands uTLS the private key of a secondary key
-// share the server selects.
+// records as browsers do.
 func (pconn *persistConn) addProfileTLS(ctx context.Context, tlsConfig *tls.Config, trace *httptrace.ClientTrace) error {
 	plainConn := pconn.conn
 	handshakeConn := newHandshakeConn(plainConn)
 	config := pconn.profileUTLSConfig(tlsConfig)
 	tlsConn := utls.UClient(handshakeConn, config, utls.HelloCustom)
 
-	keys, err := applyProfileHello(tlsConn, pconn.t.profileState.snapshot.TLS.NewHello)
-	if err != nil {
+	if err := applyProfileHello(tlsConn, pconn.t.profileState.snapshot.TLS.NewHello); err != nil {
 		_ = plainConn.Close()
 
 		return fmt.Errorf("fphttp: apply profile ClientHello: %w", err)
-	}
-
-	handshakeConn.onServerHello = func(group utls.CurveID) {
-		keys.use(tlsConn, group)
 	}
 
 	if err := pconn.configureUTLS(tlsConn, config, tlsConfig); err != nil {

@@ -17,7 +17,6 @@ import (
 	"io"
 	"maps"
 	"math"
-	"mime"
 	"mime/multipart"
 	"net/textproto"
 	"net/url"
@@ -32,6 +31,7 @@ import (
 	"github.com/aarock1234/fphttp/v2/httptrace"
 	"github.com/aarock1234/fphttp/v2/internal/ascii"
 	"github.com/aarock1234/fphttp/v2/internal/headerparse"
+	"github.com/aarock1234/fphttp/v2/internal/mediatype"
 )
 
 const (
@@ -658,15 +658,18 @@ func (r *Request) multipartReader(allowMixed bool) (*multipart.Reader, error) {
 	if r.Body == nil {
 		return nil, errors.New("missing form body")
 	}
-	d, params, err := mime.ParseMediaType(v)
+	d, params, err := mediatype.Parse(v)
 	if err != nil || !(d == "multipart/form-data" || allowMixed && d == "multipart/mixed") {
 		return nil, ErrNotMultipart
 	}
-	boundary, ok := params["boundary"]
-	if !ok {
+	paramset := []mediatype.Param{{Name: "boundary"}}
+	if err := mediatype.ParseParams(params, paramset); err != nil {
+		return nil, ErrNotMultipart
+	}
+	if !paramset[0].IsSet {
 		return nil, ErrMissingBoundary
 	}
-	return multipart.NewReader(r.Body, boundary), nil
+	return multipart.NewReader(r.Body, paramset[0].Value), nil
 }
 
 // isH2Upgrade reports whether r represents the http2 "client preface"
@@ -1444,7 +1447,11 @@ func parsePostForm(r *Request) (vs url.Values, err error) {
 	if ct == "" {
 		ct = "application/octet-stream"
 	}
-	ct, _, err = mime.ParseMediaType(ct)
+	var params string
+	ct, params, err = mediatype.Parse(ct)
+	if err == nil {
+		err = mediatype.ParseParams(params, nil)
+	}
 	switch {
 	case ct == "application/x-www-form-urlencoded":
 		var reader io.Reader = r.Body
