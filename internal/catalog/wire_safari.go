@@ -147,8 +147,8 @@ var safariReleases = []safariRelease{
 		wire: safariIOS,
 	},
 
-	// Safari 26.5 on iPhone: iOS 26.5.2, captured 2026-07-26 (wafer
-	// docs/ref-ios.md).
+	// Safari 26.5 on iPhone: iOS 26.5.2, captured 2026-07-26 (external wafer
+	// iOS reference; see docs/architecture.md).
 	{
 		platform: IOS,
 		release: line{

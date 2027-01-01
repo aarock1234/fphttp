@@ -6,8 +6,7 @@ import (
 
 // WebSocket handshake values, from Chromium net/websockets and
 // services/network/websocket.cc and Firefox WebSocketChannel.cpp,
-// nsHttpChannel.cpp, and SecFetch.cpp. Sources and citations are in
-// .temp-data/v2-research/websocket.md.
+// nsHttpChannel.cpp, and SecFetch.cpp. See docs/architecture.md.
 
 // cacheBypassValue is the Pragma and Cache-Control value of a request that
 // bypasses the cache, as every WebSocket handshake does.

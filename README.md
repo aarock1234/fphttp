@@ -222,7 +222,9 @@ use their release line, which is all their `User-Agent` shows.
 ## Development
 
 The `net/http` sources track Go main and are merged with `internal/cmd/syncstdlib`. Browser data lives in
-`internal/catalog`, and a daily workflow regenerates it from official release feeds:
+`internal/catalog`, and a daily workflow regenerates it from official release feeds. See
+[docs/architecture.md](docs/architecture.md) for the stdlib sync, catalog verification, TLS/uTLS, HTTP/2, header
+generation, and Safari/WebSocket wire internals:
 
 ```sh
 go generate ./internal/catalog

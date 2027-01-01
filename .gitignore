@@ -41,13 +41,13 @@ go.work.sum
 # Local browser captures and upstream review data
 .temp-data/
 
-# Local review notes
-/docs/
-
-# Publish the root README; keep other Markdown local.
+# Publish canonical repo Markdown docs; keep other ad-hoc Markdown local.
 *.md
 *.markdown
 *.mdown
 *.mkd
 *.mdx
 !/README.md
+!/AGENTS.md
+!/docs/
+!/docs/*.md
