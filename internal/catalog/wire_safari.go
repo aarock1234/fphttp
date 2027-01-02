@@ -2,9 +2,10 @@ package catalog
 
 // Safari wires. Safari 26 and 27 on macOS and iPhone send the same
 // ClientHello and HTTP/2 preface; those platforms differ only in the
-// captured subresource header order. Safari 18 on iPhone sends the older
-// ClientHello of safari18Hello and still puts a priority on its HEADERS
-// frames.
+// captured subresource header order. Safari 18 sends the older ClientHello
+// of safari18Hello; on macOS (captured at 18.4) its HTTP/2 preface and
+// unprioritized HEADERS frames match Safari 26 and 27, while Safari 18 on
+// iPhone still puts a priority on its HEADERS frames.
 var (
 	// safariMac is Safari 26.0 through 27.2 on macOS. Its subresource
 	// order comes from the Safari 27 fetch captures; Safari 26.0.1 was
@@ -13,6 +14,21 @@ var (
 	safariMac = &Wire{
 		Name:              "safari-mac",
 		NewHello:          safari26Hello.spec,
+		HTTP2:             safariHTTP2(),
+		PseudoHeaderOrder: safariPseudoHeaderOrder,
+		NavigationOrder:   safariNavigationOrder,
+		SubresourceOrder:  safariMacSubresourceOrder,
+	}
+
+	// safariMac18 is Safari 18.4 through 18.6 on macOS. Safari 18.4 on
+	// macOS Sequoia (captured 2027-01-02 on tls.but.sh across HTTP/2 and
+	// HTTP/1.1 fetches) sent safari18Hello (JA4
+	// t13d2014h2_a09f3c656075_e42f34c56612) and the safariHTTP2 preface
+	// (2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p) with no PRIORITY flag on
+	// its HEADERS frames.
+	safariMac18 = &Wire{
+		Name:              "safari-mac-18",
+		NewHello:          safari18Hello.spec,
 		HTTP2:             safariHTTP2(),
 		PseudoHeaderOrder: safariPseudoHeaderOrder,
 		NavigationOrder:   safariNavigationOrder,
@@ -57,6 +73,21 @@ type safariRelease struct {
 // safariReleases lists the Safari releases with a direct capture or library
 // profile, each with the evidence it rests on.
 var safariReleases = []safariRelease{
+	// Safari 18.4 on macOS: captured 2027-01-02 on macOS Sequoia against
+	// tls.but.sh (HTTP/2 and HTTP/1.1 fetches). Every connection sent
+	// safari18Hello (JA4 t13d2014h2_a09f3c656075_e42f34c56612), the
+	// safariHTTP2 preface (2:0;3:100;4:2097152;9:1|10420225|0|m,s,a,p) with
+	// no PRIORITY flag on HEADERS frames, Accept-Encoding "gzip, deflate,
+	// br", and Priority "u=3, i" on both HTTP/2 and HTTP/1.1 fetches.
+	{
+		platform: Mac,
+		release: line{
+			major: 18,
+			minor: 4,
+		},
+		wire: safariMac18,
+	},
+
 	// Safari 26.0 and 27.0 on macOS rest on the macOS captures the
 	// safariMac comment describes.
 	{
@@ -197,6 +228,11 @@ var safariReleases = []safariRelease{
 
 // safariVerifiedMinorReleases lists Safari minor and maintenance releases
 // whose wire is established by bracketing captures and Apple release notes:
+//   - Safari 18.5 and 18.6 on macOS follow captured macOS 18.4 on
+//     safariMac18 until macOS 26 introduced post-quantum TLS (Apple Support
+//     122756), matching a 2027-01-02 iPadOS 18.6 Safari capture on
+//     tls.but.sh that also sent safari18Hello and safariHTTP2 without a
+//     HEADERS priority flag.
 //   - Safari 26.1 through 26.6 and 27.1 on macOS sit between captured 26.0,
 //     27.0, and 27.2 on safariMac; Apple's release notes introduce only
 //     Zstandard content encoding at 26.3 (handled by AcceptEncoding).
@@ -210,6 +246,22 @@ var safariReleases = []safariRelease{
 //     safari-7623.1.14.10-branch for Safari 26.2) confirms the frozen
 //     CPU iPhone OS 18_7 clause across all of Safari 26.1 and later.
 var safariVerifiedMinorReleases = []safariRelease{
+	{
+		platform: Mac,
+		release: line{
+			major: 18,
+			minor: 5,
+		},
+		wire: safariMac18,
+	},
+	{
+		platform: Mac,
+		release: line{
+			major: 18,
+			minor: 6,
+		},
+		wire: safariMac18,
+	},
 	{
 		platform: Mac,
 		release: line{

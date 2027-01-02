@@ -39,9 +39,10 @@ type safariClientHello struct {
 // The captured generations of Safari's ClientHello, each named after the
 // first release that sent it.
 var (
-	// safari18Hello is the hello of Safari 18 on iPhone, which reports JA4
-	// t13d2014h2_a09f3c656075_e42f34c56612. It is short enough to be
-	// padded, which is the extension its JA4 counts beyond safari26Hello's.
+	// safari18Hello is the hello of Safari 18 on macOS and iPhone, which
+	// reports JA4 t13d2014h2_a09f3c656075_e42f34c56612. It is short enough
+	// to be padded, which is the extension its JA4 counts beyond
+	// safari26Hello's.
 	safari18Hello = safariClientHello{
 		TLS13Ciphers: []uint16{
 			utls.TLS_AES_128_GCM_SHA256,
