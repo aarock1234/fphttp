@@ -45,14 +45,18 @@ var (
 		SubresourceOrder:  safariIOSSubresourceOrder,
 	}
 
-	// safariIOS18 is Safari 18.4 through 18.7 on iPhone. Safari 18.0 to
-	// 18.3 also sent ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone
-	// by 18.4, so the wire starts at 18.4.
+	// safariIOS18 is Safari 18.4 through 18.7 on iPhone (and iPadOS 18
+	// callers routed through iOS). Safari 18.0 to 18.3 also sent
+	// ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone by 18.4, so the
+	// wire starts at 18.4.
 	//
-	// It keeps the Safari 26 and 27 header orders. The only published
-	// iPhone order of this era is the Safari 18.6 HTTP/1.1 page load that
-	// safariNavigationOrder already cites, whose fields are in the captured
-	// 26 and 27 order, and no Safari 18 subresource was captured at all.
+	// Top-level document HEADERS carry priority weight byte 255 (effective
+	// 256, confirmed 2027-01-02 on iPhone 16 Pro iOS 18.7.5 on tls.but.sh);
+	// fetch() omits the HEADERS PRIORITY flag (confirmed 2027-01-02 on
+	// iPhone 18.7.5 and iPadOS 18.6 against h2.tls.but.sh, handled in
+	// safariPriority). Subresource header order matches the 2027-01-02
+	// iPhone 18.7.5 and iPadOS 18.6 fetch captures (Sec-Fetch-Site before
+	// Pragma, as in safariIOSSubresourceOrder).
 	safariIOS18 = &Wire{
 		Name:              "safari-ios-18",
 		NewHello:          safari18Hello.spec,
@@ -156,6 +160,26 @@ var safariReleases = []safariRelease{
 		wire: safariIOS18,
 	},
 
+	// Safari 18.7 on iPhone: iPhone 16 Pro running iOS 18.7.5, captured
+	// 2027-01-02 on tls.but.sh (HTTP/2 document + HTTP/2 and HTTP/1.1
+	// fetches). Sent safari18Hello (JA4 t13d2014h2_a09f3c656075_e42f34c56612),
+	// top-level document HEADERS priority 1:0:0:256 (flags=37, Akamai
+	// 2:0;3:100;4:2097152;9:1|10420225|1:0:0:256|m,s,a,p), unprioritized
+	// fetch() HEADERS (flags=5/4 on h2.tls.but.sh), Accept-Encoding
+	// "gzip, deflate, br", Priority "u=3, i" on HTTP/2 and HTTP/1.1
+	// fetches, and safariIOSSubresourceOrder. Two 2027-01-02 iPadOS 18.6
+	// captures on tls.but.sh (iPad Air 13 2025 and iPad 9th) sent the same
+	// ClientHello, SETTINGS, pre-ACK HEADERS priority on page streams,
+	// unprioritized fetch() HEADERS, and subresource header order.
+	{
+		platform: IOS,
+		release: line{
+			major: 18,
+			minor: 7,
+		},
+		wire: safariIOS18,
+	},
+
 	// Safari 26.0 on iPhone: iOS 26.0.1, captured 2025-10-16
 	// (curl-impersonate issue 186).
 	{
@@ -228,17 +252,12 @@ var safariReleases = []safariRelease{
 
 // safariVerifiedMinorReleases lists Safari minor and maintenance releases
 // whose wire is established by bracketing captures and Apple release notes:
-//   - Safari 18.5 and 18.6 on macOS follow captured macOS 18.4 on
-//     safariMac18 until macOS 26 introduced post-quantum TLS (Apple Support
-//     122756), matching a 2027-01-02 iPadOS 18.6 Safari capture on
-//     tls.but.sh that also sent safari18Hello and safariHTTP2 without a
-//     HEADERS priority flag.
+//   - Safari 18.5 and 18.6 on macOS sit between captured macOS 18.4 on
+//     safariMac18 and macOS 26's post-quantum TLS transition (Apple Support
+//     122756), with 18.5–18.6 shipping no TLS or HTTP/2 changes on macOS.
 //   - Safari 26.1 through 26.6 and 27.1 on macOS sit between captured 26.0,
 //     27.0, and 27.2 on safariMac; Apple's release notes introduce only
 //     Zstandard content encoding at 26.3 (handled by AcceptEncoding).
-//   - Safari 18.7 on iPhone is Apple's security-only maintenance branch of
-//     iOS 18.6; Apple introduced post-quantum TLS in iOS 26 (Apple Support
-//     122756) and Zstandard in Safari 26.3, leaving 18.7 on safariIOS18.
 //   - Safari 26.1, 26.2, 26.4, 26.7, and 27.1 on iPhone sit between
 //     captured 26.0, 26.3, 26.5, 26.6, 27.0, and 27.2 on safariIOS, with
 //     Zstandard starting at 26.3. WebKit 299818@main (shipped in
@@ -317,14 +336,6 @@ var safariVerifiedMinorReleases = []safariRelease{
 			minor: 1,
 		},
 		wire: safariMac,
-	},
-	{
-		platform: IOS,
-		release: line{
-			major: 18,
-			minor: 7,
-		},
-		wire: safariIOS18,
 	},
 	{
 		platform: IOS,

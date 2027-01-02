@@ -250,16 +250,13 @@ func safariHTTP2() fingerprint.HTTP2 {
 }
 
 // safari18HTTP2 returns the iPhone Safari 18 HTTP/2 template: the shared
-// Safari preface, plus the priority iPhone Safari 18 put on its HEADERS
-// frames and Safari 26 stopped sending. HeaderPriority carries weight byte
-// 255 on the root (not exclusive); because no per-destination iPhone
-// Safari 18 subresource HEADERS priority was captured, safariPriority
-// applies this same priority across destinations.
-//
-// No published hash records a HEADERS priority, so this one rests on the
-// bogdanfinn tls-client Safari_IOS_18_5 and tlsprint
-// TLS_SAFARI_18_6_IPHONE_IOS_18_6 library profiles rather than on a packet
-// capture.
+// Safari preface, plus the priority iPhone Safari 18 put on top-level
+// document HEADERS frames (weight byte 255 on the root, not exclusive,
+// effective weight 256 — confirmed 2027-01-02 on iPhone 16 Pro iOS 18.7.5
+// against tls.but.sh: Akamai 2:0;3:100;4:2097152;9:1|10420225|1:0:0:256|
+// m,s,a,p, matching bogdanfinn tls-client Safari_IOS_18_5 and tlsprint
+// TLS_SAFARI_18_6_IPHONE_IOS_18_6). fetch() requests on Safari 18 omit the
+// HEADERS PRIORITY flag (see safariPriority).
 func safari18HTTP2() fingerprint.HTTP2 {
 	h2 := safariHTTP2()
 	h2.HeaderPriority = fingerprint.Priority{

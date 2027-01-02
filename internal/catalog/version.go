@@ -347,8 +347,9 @@ func safariVersionRequest(parts versionParts, version string) (versionRequest, b
 
 // safariAllowsPointPatch reports whether release emits a three-part
 // Version/X.Y.Z alongside a frozen OS version in its User-Agent. macOS
-// Safari 18.4–18.6 shipped no three-part point patches in the release feed,
-// so 18.x three-part requests are restricted to iOS 18.7+.
+// Safari 18.4–18.6 shipped no three-part point patches in the release feed
+// and macOS has no 18.7 release to match, so accepting 18.7+ allows
+// three-part 18.x versions only on iOS 18.7+.
 func safariAllowsPointPatch(release line) bool {
 	return release.major >= safariFrozenIOSMajor ||
 		(release.major == safariPointPatch18Major && release.minor >= safariPointPatch18Minor)
