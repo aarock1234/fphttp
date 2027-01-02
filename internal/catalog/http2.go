@@ -55,8 +55,8 @@ const (
 	safariInitialWindowSize    = 2097152
 	safariConnectionFlow       = 10420225
 
-	// safari18DocumentWeight is the HEADERS weight byte Safari 18 sends on
-	// a top-level document request (effective weight 256).
+	// safari18DocumentWeight is the HEADERS weight byte iPhone Safari 18
+	// sends on a top-level document request (effective weight 256).
 	safari18DocumentWeight = 255
 )
 
@@ -221,9 +221,10 @@ func firefoxSettings(features *FirefoxWire) []fingerprint.Setting {
 // shares: the same four SETTINGS in the same order and the same connection
 // window, on macOS and iPhone alike, from Safari 18 through 27.
 //
-// Safari 26 signals request priority only through the extensible Priority
-// field, so its HEADERS carry none. Safari 18 announced the same setting
-// and still sent a priority; safari18HTTP2 adds it.
+// macOS Safari 18 and Safari 26+ signal request priority only through the
+// extensible Priority field, so their HEADERS carry none and use this
+// template unchanged. iPhone Safari 18 announced the same setting and still
+// sent a priority; safari18HTTP2 adds it.
 func safariHTTP2() fingerprint.HTTP2 {
 	return fingerprint.HTTP2{
 		Settings: []fingerprint.Setting{
@@ -248,12 +249,12 @@ func safariHTTP2() fingerprint.HTTP2 {
 	}
 }
 
-// safari18HTTP2 returns the captured Safari 18 HTTP/2 template: the shared
-// Safari preface, plus the priority Safari 18 put on its HEADERS frames and
-// Safari 26 stopped sending. HeaderPriority carries weight byte 255 on the
-// root (not exclusive); because no per-destination Safari 18 subresource
-// HEADERS priority was captured, safariPriority applies this same priority
-// across destinations.
+// safari18HTTP2 returns the iPhone Safari 18 HTTP/2 template: the shared
+// Safari preface, plus the priority iPhone Safari 18 put on its HEADERS
+// frames and Safari 26 stopped sending. HeaderPriority carries weight byte
+// 255 on the root (not exclusive); because no per-destination iPhone
+// Safari 18 subresource HEADERS priority was captured, safariPriority
+// applies this same priority across destinations.
 //
 // No published hash records a HEADERS priority, so this one rests on the
 // bogdanfinn tls-client Safari_IOS_18_5 and tlsprint
