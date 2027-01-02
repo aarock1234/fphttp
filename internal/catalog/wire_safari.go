@@ -45,10 +45,9 @@ var (
 		SubresourceOrder:  safariIOSSubresourceOrder,
 	}
 
-	// safariIOS18 is Safari 18.4 through 18.7 on iPhone (and iPadOS 18
-	// callers routed through iOS). Safari 18.0 to 18.3 also sent
-	// ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone by 18.4, so the
-	// wire starts at 18.4.
+	// safariIOS18 is Safari 18.4 through 18.7 on iPhone. Safari 18.0 to
+	// 18.3 also sent ENABLE_CONNECT_PROTOCOL 1 in SETTINGS, which was gone
+	// by 18.4, so the wire starts at 18.4.
 	//
 	// Top-level document HEADERS carry priority weight byte 255 (effective
 	// 256, confirmed 2027-01-02 on iPhone 16 Pro iOS 18.7.5 on tls.but.sh);
@@ -161,16 +160,20 @@ var safariReleases = []safariRelease{
 	},
 
 	// Safari 18.7 on iPhone: iPhone 16 Pro running iOS 18.7.5, captured
-	// 2027-01-02 on tls.but.sh (HTTP/2 document + HTTP/2 and HTTP/1.1
-	// fetches). Sent safari18Hello (JA4 t13d2014h2_a09f3c656075_e42f34c56612),
-	// top-level document HEADERS priority 1:0:0:256 (flags=37, Akamai
+	// 2027-01-02 on tls.but.sh (record 0f32ff2d; HTTP/2 document + HTTP/2
+	// and HTTP/1.1 fetches). Sent safari18Hello (JA4
+	// t13d2014h2_a09f3c656075_e42f34c56612), top-level document HEADERS
+	// priority 1:0:0:256 (flags=37 before SETTINGS ACK; Akamai
 	// 2:0;3:100;4:2097152;9:1|10420225|1:0:0:256|m,s,a,p), unprioritized
-	// fetch() HEADERS (flags=5/4 on h2.tls.but.sh), Accept-Encoding
-	// "gzip, deflate, br", Priority "u=3, i" on HTTP/2 and HTTP/1.1
-	// fetches, and safariIOSSubresourceOrder. Two 2027-01-02 iPadOS 18.6
-	// captures on tls.but.sh (iPad Air 13 2025 and iPad 9th) sent the same
-	// ClientHello, SETTINGS, pre-ACK HEADERS priority on page streams,
-	// unprioritized fetch() HEADERS, and subresource header order.
+	// fetch() HEADERS (flags=5/4 on h2.tls.but.sh even before SETTINGS
+	// ACK), Accept-Encoding "gzip, deflate, br", Priority "u=3, i" on
+	// HTTP/2 and HTTP/1.1 fetches, and safariIOSSubresourceOrder. Three
+	// 2027-01-02 iPadOS 18.6 captures on tls.but.sh sent the same
+	// ClientHello, SETTINGS, unprioritized fetch() HEADERS, and subresource
+	// header order: iPad Air 13 2025 (73b28c9e) sent pre-ACK HEADERS
+	// flags=37 with weight 64 (3:0:0:64,5:0:0:64) on page streams 3 and 5,
+	// while iPad Air 13 2025 (c95eb1fe) and iPad 9th (38042aed) opened page
+	// streams after SETTINGS ACK with flags=5.
 	{
 		platform: IOS,
 		release: line{

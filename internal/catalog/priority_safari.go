@@ -32,7 +32,9 @@ var safariPriorityFields = map[fetchDestination]string{
 // iPhone Safari 18 wire still sets it on top-level document navigations
 // (see safari18HTTP2). Captured Safari 18 fetch() requests on iPhone 18.7.5,
 // iPadOS 18.6, and macOS 18.4 (2027-01-02 on h2.tls.but.sh) all omit the
-// HEADERS PRIORITY flag, so destinationEmpty clears HTTP2 priority.
+// HEADERS PRIORITY flag, so destinationEmpty clears HTTP2 priority; other
+// uncaptured subresource destinations keep Wire.HTTP2.HeaderPriority as a
+// fallback until their per-destination weights are mapped (see safari18HTTP2).
 //
 // The Priority field travels on HTTP/1.1 and HTTP/2. Published HTTP/1.1
 // requests from Safari 18.6 on iPhone and Safari 26.2 on macOS carry the

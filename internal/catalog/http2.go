@@ -253,10 +253,16 @@ func safariHTTP2() fingerprint.HTTP2 {
 // Safari preface, plus the priority iPhone Safari 18 put on top-level
 // document HEADERS frames (weight byte 255 on the root, not exclusive,
 // effective weight 256 — confirmed 2027-01-02 on iPhone 16 Pro iOS 18.7.5
-// against tls.but.sh: Akamai 2:0;3:100;4:2097152;9:1|10420225|1:0:0:256|
-// m,s,a,p, matching bogdanfinn tls-client Safari_IOS_18_5 and tlsprint
-// TLS_SAFARI_18_6_IPHONE_IOS_18_6). fetch() requests on Safari 18 omit the
-// HEADERS PRIORITY flag (see safariPriority).
+// record 0f32ff2d against tls.but.sh: Akamai 2:0;3:100;4:2097152;9:1|
+// 10420225|1:0:0:256|m,s,a,p, matching bogdanfinn tls-client
+// Safari_IOS_18_5 and tlsprint TLS_SAFARI_18_6_IPHONE_IOS_18_6).
+//
+// fetch() requests on Safari 18 omit the HEADERS PRIORITY flag (see
+// safariPriority). Other non-fetch subresource destinations (such as image,
+// script, and style) still inherit HeaderPriority here because per-destination
+// Safari 18 subresource weights are not yet mapped (iPadOS 18.6 capture
+// 73b28c9e observed unresolved weight-64 pre-ACK page streams
+// 3:0:0:64,5:0:0:64).
 func safari18HTTP2() fingerprint.HTTP2 {
 	h2 := safariHTTP2()
 	h2.HeaderPriority = fingerprint.Priority{
