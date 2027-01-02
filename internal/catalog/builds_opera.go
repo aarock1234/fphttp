@@ -1,9 +1,9 @@
 package catalog
 
 // operaRelease pairs an Opera and Opera GX major version with the Chromium
-// engine build it ships on Windows and macOS. Opera's major version trails
-// its Chromium major by 17 (Opera 129 on Chromium 146 through Opera 142 on
-// Chromium 159).
+// engine build it ships on Windows and macOS. Verified against Opera's
+// official desktop-stable changelogs and live captures (Opera 129–139 trail
+// Chromium by 16: Cr 145–155; Opera 140–142 trail by 17: Cr 157–159).
 type operaRelease struct {
 	major     int
 	winEngine string
@@ -16,58 +16,58 @@ type operaRelease struct {
 var operaReleases = []operaRelease{
 	{
 		major:     129,
+		winEngine: "145.0.7632.162",
+		macEngine: "145.0.7632.162",
+	},
+	{
+		major:     130,
 		winEngine: "146.0.7680.180",
 		macEngine: "146.0.7680.180",
 	},
 	{
-		major:     130,
+		major:     131,
 		winEngine: "147.0.7727.139",
 		macEngine: "147.0.7727.139",
 	},
 	{
-		major:     131,
+		major:     132,
 		winEngine: "148.0.7778.218",
 		macEngine: "148.0.7778.217",
 	},
 	{
-		major:     132,
+		major:     133,
 		winEngine: "149.0.7827.201",
 		macEngine: "149.0.7827.201",
 	},
 	{
-		major:     133,
+		major:     134,
 		winEngine: "150.0.7871.189",
 		macEngine: "150.0.7871.189",
 	},
 	{
-		major:     134,
+		major:     135,
 		winEngine: "151.0.7922.176",
 		macEngine: "151.0.7922.176",
 	},
 	{
-		major:     135,
+		major:     136,
 		winEngine: "152.0.7977.85",
 		macEngine: "152.0.7977.85",
 	},
 	{
-		major:     136,
+		major:     137,
 		winEngine: "153.0.8010.55",
 		macEngine: "153.0.8010.55",
 	},
 	{
-		major:     137,
+		major:     138,
 		winEngine: "154.0.8037.100",
 		macEngine: "154.0.8037.100",
 	},
 	{
-		major:     138,
+		major:     139,
 		winEngine: "155.0.8059.86",
 		macEngine: "155.0.8059.86",
-	},
-	{
-		major:     139,
-		winEngine: "156.0.8078.82",
-		macEngine: "156.0.8078.82",
 	},
 	{
 		major:     140,

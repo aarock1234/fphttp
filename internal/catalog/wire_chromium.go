@@ -379,12 +379,12 @@ func braveWire(platform Platform, engineMajor int) (*Wire, bool) {
 	return wire, true
 }
 
-// operaWire returns the wire of an Opera or Opera GX release built on a
-// Chromium major. Opera and Opera GX follow the Chrome desktop table for
-// their Chromium major (confirmed by 2026-12-24 tls.but.sh captures of
-// Opera 142 and Opera GX 142 on Windows with Chromium 159, which sent the
-// chromium153 ClientHello and HTTP/2 preface unchanged).
-func operaWire(platform Platform, engineMajor int) (*Wire, bool) {
+// desktopChromiumWire returns the wire of a Windows/macOS Chromium-family
+// browser (Opera, Opera GX, or Vivaldi) built on a Chromium major. Live
+// tls.but.sh captures confirm that Opera 142 and Opera GX 142 on Windows
+// (Chromium 159) and Vivaldi 8.3 on macOS and Windows (Chromium 156) keep
+// the stock Chrome Root Store Trust Anchor IDs and follow chromeDesktopSpans.
+func desktopChromiumWire(platform Platform, engineMajor int) (*Wire, bool) {
 	switch platform {
 	case Windows, Mac:
 		return wireInSpans(chromeDesktopSpans, engineMajor)
@@ -423,11 +423,11 @@ func (w *ChromiumWire) clone() *ChromiumWire {
 	return &copied
 }
 
-// macChromiumWire returns the wire of a macOS-only Chromium browser (Dia,
-// Arc, or Vivaldi) built on a Chromium major. Binary and live captures of
-// Dia 1.63.0 (Chromium 159), Arc 1.178.2 (Chromium 159), and Vivaldi 8.3
-// (Chromium 156) confirm that all three keep the stock Chrome Root Store
-// Trust Anchor IDs and follow chromeDesktopSpans on macOS.
+// macChromiumWire returns the wire of a macOS-only Chromium browser (Dia
+// or Arc) built on a Chromium major. Binary and live captures of Dia 1.63.0
+// (Chromium 159) and Arc 1.178.2 (Chromium 159) confirm that both keep the
+// stock Chrome Root Store Trust Anchor IDs and follow chromeDesktopSpans on
+// macOS.
 func macChromiumWire(platform Platform, engineMajor int) (*Wire, bool) {
 	if platform != Mac {
 		return nil, false

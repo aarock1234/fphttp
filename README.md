@@ -198,12 +198,12 @@ nil keeps the TLS and HTTP/2 fingerprint but sends only the headers you set; `Pr
 | Opera GX    | 129 to 142              | 129 to 142                  |                         |               |                                            |
 | Dia         |                         | 137 to 159                  |                         |               |                                            |
 | Arc         |                         | 109 to 159                  |                         |               |                                            |
-| Vivaldi     |                         | 7.6 to 8.3                  |                         |               |                                            |
+| Vivaldi     | 7.6 to 8.3              | 7.6 to 8.3                  |                         |               |                                            |
 | Firefox     | 108 to 162              | 108 to 162                  | 108 to 162              | 126 to 162    |                                            |
 | Firefox ESR | 102, 115, 128, 140, 153 | 102, 115, 128, 140, 153     | 102, 115, 128, 140, 153 |               |                                            |
 | Safari      |                         | 26.0 to 26.6, 27.0 to 27.2  |                         |               | 18.4 to 18.7, 26.0 to 26.7, 27.0 to 27.2   |
 
-That is 931 release and platform pairs. A major version selects its newest build.
+That is 939 release and platform pairs. A major version selects its newest build.
 Chrome, Edge, Opera, Opera GX, Dia, Arc, and Safari point patches also keep an exact build you ask for; other browsers
 use their release line, which is all their `User-Agent` shows.
 

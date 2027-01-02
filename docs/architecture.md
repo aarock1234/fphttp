@@ -30,7 +30,7 @@ Upstream `net/http` tracks Go `master` at the commit recorded in `.stdlib-versio
 
 - Imports neither root `http` nor `internal/catalog`, so it still builds and regenerates if `builds_gen.go` is broken.
 - Collects official release feeds within `[-since, -through]` (default `2023-01-01` through today UTC), keeping the newest published build per browser major and platform. Responses are cached under the `-through` date and older date caches are pruned after a successful write.
-- Release lines without official feeds are maintained by hand beside `builds_gen.go` in `builds_mac_chromium.go` (Dia, Arc, Vivaldi), `builds_opera.go` (Opera, Opera GX), and `builds_safari.go`.
+- Release lines without official feeds are maintained by hand beside `builds_gen.go` in `builds_mac_chromium.go` (Dia, Arc), `builds_vivaldi.go` (Vivaldi), `builds_opera.go` (Opera, Opera GX), and `builds_safari.go`.
 
 ### Shared immutable `Wire` & `Entry` model (`internal/catalog`)
 
